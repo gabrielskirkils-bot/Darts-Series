@@ -53,6 +53,19 @@ describe("visitTotals", () => {
     expect([t.t180, t.t140, t.t100]).toEqual([1, 2, 2]);
   });
 
+  it("counts 26s and 41s separately; busts and checkouts don't count", () => {
+    const t = visitTotals([
+      v(1, 26),
+      v(1, 41),
+      v(1, 26),
+      v(1, 26, { bust: true }),
+      v(2, 41, { isCheckout: true, darts: 3, dartsAtDouble: 1 }),
+      v(2, 27),
+    ]);
+    expect([t.t26, t.t41]).toEqual([2, 1]);
+    expect(combineTotals([t, t])).toMatchObject({ t26: 4, t41: 2 });
+  });
+
   it("checkout % = checkouts / darts at double", () => {
     const t = visitTotals([
       v(1, 20, { dartsAtDouble: 3 }),

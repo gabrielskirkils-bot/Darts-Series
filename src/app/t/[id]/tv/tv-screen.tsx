@@ -10,7 +10,7 @@ import { roundName } from "@/lib/domain/bracket";
 import { suggestCheckout } from "@/lib/domain/checkout";
 import type { StandingRow } from "@/lib/domain/groups";
 import { lastVisit, matchState, matchSummary } from "@/lib/domain/match";
-import type { Leader } from "@/lib/domain/ranking";
+import { DAY_CATEGORIES, type DayCategory, type Highlight, type PodiumEntry, type SeasonHighlights } from "@/lib/domain/highlights";
 import type { MatchRow, TournamentStatus } from "@/lib/domain/tournament";
 import type { MatchVisits } from "@/lib/supabase/visits";
 
@@ -28,7 +28,19 @@ export type TvBoard = {
   next: { label: string; players: [string, string] } | null;
 };
 
-type Slide = "groups" | "bracket" | "leaders" | "ranking";
+type Slide = "today" | "groups" | "bracket" | "season" | "ranking";
+
+export type TvResult = {
+  id: string;
+  label: string;
+  p1: string;
+  p2: string;
+  legsP1: number;
+  legsP2: number;
+  winnerSide: number;
+};
+
+export type TvUpNext = { id: string; label: string; players: [string, string]; blocked: boolean };
 
 const SLIDE_MS = 12_000;
 
@@ -44,7 +56,9 @@ export function TvScreen({
   qualifiers,
   bracket,
   rounds,
-  leaders,
+  today,
+  season,
+  upNext,
   ranking,
   latest,
 }: {
@@ -59,26 +73,21 @@ export function TvScreen({
   qualifiers: number;
   bracket: { columns: MatchRow[][]; third: MatchRow | null };
   rounds: number;
-  leaders: { average: Leader; t180: Leader; highestCheckout: Leader; bestLeg: Leader };
+  today: Record<DayCategory, PodiumEntry[]>;
+  season: SeasonHighlights | null;
+  upNext: TvUpNext[];
   ranking: { playerId: string; name: string; position: number; points: number; average: number | null }[];
-  latest: {
-    id: string;
-    label: string;
-    p1: string;
-    p2: string;
-    legsP1: number;
-    legsP2: number;
-    winnerSide: number;
-  }[];
+  latest: TvResult[];
 }) {
   const slides = useMemo(() => {
     const list: Slide[] = [];
+    if (DAY_CATEGORIES.some((c) => today[c].length > 0)) list.push("today");
     if (tables.length > 0) list.push("groups");
     if (bracket.columns.length > 0) list.push("bracket");
-    if (leaders.average || leaders.t180 || leaders.highestCheckout || leaders.bestLeg) list.push("leaders");
+    if (season) list.push("season");
     if (ranking.length > 0) list.push("ranking");
     return list;
-  }, [tables.length, bracket.columns.length, leaders, ranking.length]);
+  }, [today, tables.length, bracket.columns.length, season, ranking.length]);
 
   const [index, setIndex] = useState(0);
   useEffect(() => {
@@ -90,7 +99,7 @@ export function TvScreen({
   const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
 
   return (
-    <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto] gap-[1.2vh] p-[1.5vw]">
+    <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-[1.2vh] p-[1.5vw]">
       <header className="flex items-center justify-between gap-[2vw]">
         <div className="flex min-w-0 items-center gap-[1.2vw]">
           <Crest height={120} sizeClass="h-[8vh] w-auto" priority />
@@ -152,7 +161,8 @@ export function TvScreen({
                   <GroupsSlide tables={tables} names={names} qualifiers={qualifiers} isRoundRobin={isRoundRobin} />
                 )}
                 {slide === "bracket" && <BracketSlide bracket={bracket} rounds={rounds} names={names} />}
-                {slide === "leaders" && <LeadersSlide leaders={leaders} names={names} />}
+                {slide === "today" && <TodaySlide today={today} names={names} />}
+                {slide === "season" && season && <SeasonSlide season={season} names={names} />}
                 {slide === "ranking" && <RankingSlide ranking={ranking} />}
               </div>
             </>
@@ -162,25 +172,8 @@ export function TvScreen({
         </section>
       </main>
 
-      <footer className="flex min-w-0 items-center gap-[1.2vw] overflow-hidden">
-        <span className="shrink-0 text-[1.2vw] font-semibold tracking-wide text-muted uppercase">{copy.tv.latest}</span>
-        {latest.length === 0 ? (
-          <span className="text-[1.2vw] text-muted">{copy.tv.noResults}</span>
-        ) : (
-          <ul className="flex min-w-0 gap-[1.2vw] overflow-hidden">
-            {latest.map((r) => (
-              <li key={r.id} className="shrink-0 rounded-[0.6vw] bg-surface px-[0.9vw] py-[0.5vh] text-[1.2vw]">
-                <span className="text-muted">{r.label} · </span>
-                <span className={r.winnerSide === 0 ? "font-bold" : ""}>{r.p1}</span>{" "}
-                <span className="num font-bold text-gold">
-                  {r.legsP1}–{r.legsP2}
-                </span>{" "}
-                <span className={r.winnerSide === 1 ? "font-bold" : ""}>{r.p2}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </footer>
+      <UpNextRow upNext={upNext} />
+      <ResultsTicker latest={latest} />
     </div>
   );
 }
@@ -367,29 +360,75 @@ function BracketSlide({
   );
 }
 
-function LeadersSlide({
-  leaders,
-  names,
-}: {
-  leaders: { average: Leader; t180: Leader; highestCheckout: Leader; bestLeg: Leader };
-  names: Record<string, string>;
-}) {
-  const l = copy.tournament.leaderLabels;
-  const items = [
-    { label: l.average, leader: leaders.average, show: formatAverage },
-    { label: l.t180, leader: leaders.t180, show: String },
-    { label: l.highestCheckout, leader: leaders.highestCheckout, show: String },
-    { label: l.bestLeg, leader: leaders.bestLeg, show: copy.tournament.dartsCount },
-  ];
+const TODAY_FORMAT: Record<DayCategory, (v: number) => string> = {
+  average: formatAverage,
+  highestCheckout: String,
+  bestLeg: copy.tournament.dartsCount,
+  t180: String,
+  t26: String,
+  t41: String,
+};
+
+/** Today's top 3 per category, six tiles. */
+function TodaySlide({ today, names }: { today: Record<DayCategory, PodiumEntry[]>; names: Record<string, string> }) {
   return (
-    <div className="grid h-full grid-cols-2 grid-rows-2 gap-[1vw]">
-      {items.map(({ label, leader, show }) => (
-        <div key={label} className="flex flex-col justify-center rounded-[0.8vw] bg-surface-2 p-[1vw]">
-          <p className="text-[1.2vw] text-muted">{label}</p>
-          <p className="num text-[4vw] leading-none font-bold">{leader ? show(leader.value) : "–"}</p>
-          <p className="truncate text-[1.5vw]">{leader ? names[leader.playerId] : ""}</p>
+    <div className="grid h-full grid-cols-2 grid-rows-3 gap-[0.8vw]">
+      {DAY_CATEGORIES.map((c) => (
+        <div key={c} className="flex min-h-0 flex-col rounded-[0.8vw] bg-surface-2 px-[1vw] py-[0.8vh]">
+          <p className="text-[1.1vw] font-semibold tracking-wide text-muted uppercase">{copy.tv.today[c]}</p>
+          {today[c].length === 0 ? (
+            <p className="mt-[0.6vh] text-[1.2vw] text-muted">{copy.tv.nobodyYet}</p>
+          ) : (
+            <ol className="mt-[0.4vh] flex flex-1 flex-col justify-around">
+              {today[c].map((e) => (
+                <li key={e.playerId} className="flex items-baseline gap-[0.6vw] text-[1.35vw] leading-tight">
+                  <span className={`num w-[1.4vw] font-bold ${e.position === 1 ? "text-gold" : "text-muted"}`}>
+                    {e.position}
+                  </span>
+                  <span className={`min-w-0 flex-1 truncate ${e.position === 1 ? "font-semibold" : ""}`}>
+                    {names[e.playerId]}
+                  </span>
+                  <span className={`num font-bold ${e.position === 1 ? "text-gold" : ""}`}>
+                    {TODAY_FORMAT[c](e.value)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Season highlights: nine cards, each with the record and who holds it (ties: everyone). */
+function SeasonSlide({ season, names }: { season: SeasonHighlights; names: Record<string, string> }) {
+  const s = copy.tv.season;
+  const who = (h: Highlight) => h.playerIds.map((id) => names[id] ?? "").join(", ");
+  const cards: { key: string; label: string; h: Highlight | null; value: (v: number) => string; note?: string }[] = [
+    { key: "leader", label: s.leader, h: season.leader, value: s.leaderValue, note: s.gap(season.leader?.gap ?? null) },
+    { key: "elo", label: s.eloClimber, h: season.eloClimber, value: (v) => `+${v}` },
+    { key: "checkout", label: s.highestCheckout, h: season.highestCheckout, value: String },
+    { key: "average", label: s.bestDayAverage, h: season.bestDayAverage, value: formatAverage },
+    { key: "t180", label: s.t180, h: season.t180, value: String },
+    { key: "leg", label: s.bestLeg, h: season.bestLeg, value: copy.tournament.dartsCount },
+    { key: "podiums", label: s.podiums, h: season.podiums, value: String },
+    { key: "t26", label: s.t26, h: season.t26, value: String },
+    { key: "t41", label: s.t41, h: season.t41, value: String },
+  ];
+  return (
+    <div className="flex h-full flex-col gap-[0.8vh]">
+      <p className="text-[1.2vw] text-gold">{s.heading(season.year, season.tournaments)}</p>
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-3 gap-[0.7vw]">
+        {cards.map(({ key, label, h, value, note }) => (
+          <div key={key} className="flex min-h-0 min-w-0 flex-col justify-center rounded-[0.8vw] bg-surface-2 px-[0.9vw] py-[0.6vh]">
+            <p className="truncate text-[0.95vw] text-muted uppercase">{label}</p>
+            <p className="num text-[2.4vw] leading-tight font-bold">{h ? value(h.value) : "–"}</p>
+            <p className="line-clamp-2 text-[1.15vw] leading-tight">{h ? who(h) : copy.tv.nobodyYet}</p>
+            {note && <p className="truncate text-[0.95vw] text-win">{note}</p>}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -421,5 +460,95 @@ function RankingSlide({
         ))}
       </tbody>
     </table>
+  );
+}
+
+// ---------------------------------------------------------------
+// Up next and results ticker
+// ---------------------------------------------------------------
+
+/** The next waiting matches after those shown on free boards. */
+function UpNextRow({ upNext }: { upNext: TvUpNext[] }) {
+  if (upNext.length === 0) return <div />;
+  return (
+    <section aria-label={copy.tv.upNext} className="flex min-w-0 items-center gap-[1vw] overflow-hidden">
+      <h2 className="shrink-0 text-[1.2vw] font-semibold tracking-wide text-gold uppercase">{copy.tv.upNext}</h2>
+      <ol className="grid min-w-0 flex-1 gap-[0.8vw]" style={{ gridTemplateColumns: `repeat(${upNext.length}, minmax(0, 1fr))` }}>
+        {upNext.map((m, i) => (
+          <li
+            key={m.id}
+            className={`min-w-0 rounded-[0.6vw] border border-line px-[0.9vw] py-[0.5vh] ${m.blocked ? "opacity-60" : "bg-surface"}`}
+          >
+            <p className="truncate text-[0.95vw] text-muted">
+              <span className="num font-bold text-ink">{i + 1}.</span> {m.label}
+              {m.blocked && <> · {copy.tv.upNextBlocked}</>}
+            </p>
+            <p className="truncate text-[1.25vw] leading-tight font-semibold">{m.players[0]}</p>
+            <p className="truncate text-[1.25vw] leading-tight font-semibold">
+              <span className="font-normal text-muted">{copy.tv.versus}</span> {m.players[1]}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Seconds of scrolling per result in the ticker. */
+const TICKER_S_PER_RESULT = 6;
+
+/**
+ * The newest result stays pinned on the left (and glows when it arrives); the earlier ones
+ * scroll past. With reduced motion, or only a few results, nothing moves.
+ */
+function ResultsTicker({ latest }: { latest: TvResult[] }) {
+  const [newest, ...rest] = latest;
+  const scroll = rest.length >= 3;
+  return (
+    <footer className="flex min-w-0 items-center gap-[1.2vw] overflow-hidden">
+      <span className="shrink-0 text-[1.2vw] font-semibold tracking-wide text-muted uppercase">{copy.tv.latest}</span>
+      {!newest ? (
+        <span className="text-[1.2vw] text-muted">{copy.tv.noResults}</span>
+      ) : (
+        <>
+          <div key={newest.id} className="tv-flash shrink-0 rounded-[0.6vw] border border-gold bg-surface-2 px-[0.9vw] py-[0.5vh] text-[1.3vw]">
+            <span className="mr-[0.6vw] text-[0.9vw] font-bold tracking-wide text-gold uppercase">{copy.tv.justIn}</span>
+            <ResultText r={newest} />
+          </div>
+          {rest.length > 0 && (
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <ul
+                className={`flex w-max ${scroll ? "tv-marquee" : ""}`}
+                style={{ "--tv-marquee-ms": `${rest.length * TICKER_S_PER_RESULT * 1000}ms` } as CSSProperties}
+              >
+                {(scroll ? [...rest, ...rest] : rest).map((r, i) => (
+                  <li
+                    key={`${r.id}-${i}`}
+                    aria-hidden={i >= rest.length || undefined}
+                    // A margin, not a gap, so one copy is exactly half the track and the loop is seamless.
+                    className="mr-[1.2vw] shrink-0 rounded-[0.6vw] bg-surface px-[0.9vw] py-[0.5vh] text-[1.2vw]"
+                  >
+                    <ResultText r={r} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </footer>
+  );
+}
+
+function ResultText({ r }: { r: TvResult }) {
+  return (
+    <>
+      <span className="text-muted">{r.label} · </span>
+      <span className={r.winnerSide === 0 ? "font-bold" : ""}>{r.p1}</span>{" "}
+      <span className="num font-bold text-gold">
+        {r.legsP1}–{r.legsP2}
+      </span>{" "}
+      <span className={r.winnerSide === 1 ? "font-bold" : ""}>{r.p2}</span>
+    </>
   );
 }

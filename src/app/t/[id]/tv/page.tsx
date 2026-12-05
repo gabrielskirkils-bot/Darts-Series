@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { copy, matchLabel, withRank } from "@/lib/copy";
-import { boardAssignments } from "@/lib/domain/queue";
-import { rankingView, rankPositions, statsTable } from "@/lib/domain/ranking";
+import { dayTopThree, seasonHighlights, seasonYear } from "@/lib/domain/highlights";
+import { boardAssignments, upNext } from "@/lib/domain/queue";
+import { rankingView, rankPositions } from "@/lib/domain/ranking";
 import { latestResults, tournamentOverview } from "@/lib/domain/tournament";
 import { getRankingData } from "@/lib/supabase/ranking";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +14,8 @@ import { LiveRefresh } from "../live-refresh";
 import { TvScreen, type TvBoard } from "./tv-screen";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
-const LATEST = 6;
+const LATEST = 12;
+const UP_NEXT = 4;
 const TOP = 10;
 
 export async function generateMetadata({ params }: PageProps<"/t/[id]/tv">): Promise<Metadata> {
@@ -43,6 +45,9 @@ async function TvContent({ params }: { params: PageProps<"/t/[id]/tv">["params"]
   if (!t) notFound();
 
   const names = Object.fromEntries(t.entrants.map((e) => [e.playerId, e.name]));
+  // Season highlights can name players who aren't in this tournament.
+  const allNames = { ...Object.fromEntries([...ranking.players].map(([id, p]) => [id, p.name])), ...names };
+  const year = seasonYear(ranking.tournaments, t.date);
   const ranks = rankPositions(rankingView(ranking, { kind: "all" }).rows);
   /** Name with all-time rank for players in matches: "Helmuts (#1)". */
   const ranked = (playerId: string | null) => (playerId ? withRank(names[playerId] ?? "", ranks[playerId]) : "");
@@ -88,14 +93,21 @@ async function TvContent({ params }: { params: PageProps<"/t/[id]/tv">["params"]
         status={t.status}
         progress={overview.progress}
         winner={t.results.find((r) => r.place === 1)?.playerId ?? null}
-        names={names}
+        names={allNames}
         boards={boards}
         tables={t.format === "ko" ? [] : overview.tables}
         isRoundRobin={t.format === "rr"}
         qualifiers={overview.qualifiers}
         bracket={overview.bracket}
         rounds={rounds}
-        leaders={statsTable(t.stats).leaders}
+        today={dayTopThree(t.stats)}
+        season={year === null ? null : seasonHighlights(ranking, year)}
+        upNext={upNext(t.matches, t.boards, UP_NEXT).map(({ match, blocked }) => ({
+          id: match.id,
+          label: matchLabel(match, rounds),
+          players: [ranked(match.p1), ranked(match.p2)] as [string, string],
+          blocked,
+        }))}
         ranking={top.map((r) => ({
           playerId: r.playerId,
           name: ranking.players.get(r.playerId)?.name ?? "",

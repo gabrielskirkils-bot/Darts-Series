@@ -182,8 +182,14 @@ On finish, `tournament_results` stores place and points (frozen, so later table 
 ### 4.13 TV view `/t/[id]/tv`
 - Full screen 16:9, large type (vw units), dark.
 - Left: each board — the match with both players, remaining scores, legs, who's throwing, last visit, average, match clock; if the board is free, "Next: A vs B".
-- Right rotates every 12 s (with a progress bar): group tables → bracket → today's leaders (average, 180s, checkout, best leg) → overall ranking top 10.
-- Bottom: latest results.
+- Right rotates every 12 s (with a progress bar), skipping empty screens:
+  1. **Today's top 3** for best average, highest checkout, best leg (fewest darts), most 180s, most 26s, most 41s (ties share a place).
+  2. Group tables, then the bracket.
+  3. **Season highlights** (season = calendar year; the newest year with a finished tournament, so the first event of a new year still shows last season): points leader and the gap to 2nd, biggest Elo climber, highest checkout, best day average (at least 30 darts), most 180s, best leg, most podiums, Mr 26, Mr 41. Ties list everyone.
+  4. Overall ranking top 10.
+- **Up next** row: the next 4 waiting matches after the ones shown on free boards. Matches whose players are free come first; matches with a player still playing are dimmed ("after their current match").
+- Bottom: **results ticker**. The newest result is pinned on the left ("Just in") and glows when it arrives; earlier results scroll past. With reduced motion (or fewer than 4 results) nothing moves.
+- A "26" or "41" is a visit of exactly that score that isn't a bust or a checkout.
 - Updates via Supabase Realtime, no reload. `prefers-reduced-motion` → no animation.
 
 ### 4.14 Settings `/settings` (organizer)

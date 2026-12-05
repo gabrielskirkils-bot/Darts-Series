@@ -95,6 +95,42 @@ body {
   }
 }
 
+/* TV results ticker: the track holds the list twice and slides by one copy. */
+@keyframes tv-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.tv-marquee {
+  animation: tv-marquee var(--tv-marquee-ms, 40000ms) linear infinite;
+}
+
+/* A new result glows a few times when it arrives. */
+@keyframes tv-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(242 176 30 / 0);
+  }
+  50% {
+    box-shadow: 0 0 1.2vw 0.2vw rgb(242 176 30 / 0.55);
+  }
+}
+
+.tv-flash {
+  animation: tv-flash 1.4s ease-in-out 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-marquee,
+  .tv-flash {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

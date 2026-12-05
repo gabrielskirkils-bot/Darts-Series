@@ -516,6 +516,8 @@ export type Database = {
           t100: number | null
           t140: number | null
           t180: number | null
+          t26: number | null
+          t41: number | null
           tournament_id: string | null
         }
         Relationships: [

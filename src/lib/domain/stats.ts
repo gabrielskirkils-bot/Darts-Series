@@ -19,6 +19,9 @@ export type StatTotals = {
   t180: number;
   t140: number;
   t100: number;
+  /** Visits of exactly 26 / 41 (not busts or checkouts): the classic bad scores. */
+  t26: number;
+  t41: number;
   highestCheckout: number;
   checkouts: number;
   dartsAtDouble: number;
@@ -34,6 +37,8 @@ export const EMPTY_TOTALS: StatTotals = {
   t180: 0,
   t140: 0,
   t100: 0,
+  t26: 0,
+  t41: 0,
   highestCheckout: 0,
   checkouts: 0,
   dartsAtDouble: 0,
@@ -68,6 +73,8 @@ export function visitTotals(visits: readonly StatVisit[]): StatTotals {
         if (v.score === 180) t.t180++;
         else if (v.score >= 140) t.t140++;
         else if (v.score >= 100) t.t100++;
+        else if (v.score === 41 && !v.isCheckout) t.t41++;
+        else if (v.score === 26 && !v.isCheckout) t.t26++;
       }
       t.dartsAtDouble += v.dartsAtDouble;
       if (v.isCheckout) {
@@ -92,6 +99,8 @@ export function combineTotals(list: readonly StatTotals[]): StatTotals {
       t180: acc.t180 + t.t180,
       t140: acc.t140 + t.t140,
       t100: acc.t100 + t.t100,
+      t26: acc.t26 + t.t26,
+      t41: acc.t41 + t.t41,
       highestCheckout: Math.max(acc.highestCheckout, t.highestCheckout),
       checkouts: acc.checkouts + t.checkouts,
       dartsAtDouble: acc.dartsAtDouble + t.dartsAtDouble,

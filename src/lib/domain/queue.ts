@@ -70,6 +70,24 @@ export function boardAssignments<T extends QueueMatch>(
   });
 }
 
+/**
+ * The "Up next" row on the TV: waiting matches after the ones already shown on free boards.
+ * Matches whose players are free come first (they start as soon as a board frees up), then
+ * the rest, each part in queue order. `blocked` marks a match with a player still playing.
+ */
+export function upNext<T extends QueueMatch>(
+  matches: readonly T[],
+  boards: number,
+  count: number,
+): { match: T; blocked: boolean }[] {
+  const shown = new Set(boardAssignments(matches, boards).flatMap((b) => (b.next ? [b.next.id] : [])));
+  const busy = busyPlayers(matches);
+  const rest = waitingMatches(matches)
+    .filter((m) => !shown.has(m.id))
+    .map((match) => ({ match, blocked: !isPlayable(match, busy) }));
+  return [...rest.filter((r) => !r.blocked), ...rest.filter((r) => r.blocked)].slice(0, count);
+}
+
 /** sort_order for knockout matches: after all group matches, third-place just before the final. */
 export function knockoutSortOrder(
   stage: "ko" | "third",

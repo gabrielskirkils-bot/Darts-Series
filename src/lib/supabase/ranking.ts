@@ -95,6 +95,8 @@ type StatsViewRow = {
   t180: number | null;
   t140: number | null;
   t100: number | null;
+  t26: number | null;
+  t41: number | null;
   highest_checkout: number | null;
   checkouts: number | null;
   darts_at_double: number | null;
@@ -110,6 +112,8 @@ export function toTotals(s: StatsViewRow): StatTotals {
     t180: Number(s.t180 ?? 0),
     t140: Number(s.t140 ?? 0),
     t100: Number(s.t100 ?? 0),
+    t26: Number(s.t26 ?? 0),
+    t41: Number(s.t41 ?? 0),
     highestCheckout: Number(s.highest_checkout ?? 0),
     checkouts: Number(s.checkouts ?? 0),
     dartsAtDouble: Number(s.darts_at_double ?? 0),
