@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
 import { useMemo, useState } from "react";
 import { input, label } from "@/components/ui";
 import { copy, formatElo } from "@/lib/copy";
@@ -104,16 +105,19 @@ function PlayerTable({ players }: { players: PlayerSummary[] }) {
           {players.map((p) => (
             <tr key={p.id} className="hover:bg-surface/60">
               <td className="px-3 py-1">
-                <Link href={`/players/${p.id}`} className="flex min-h-11 flex-col justify-center">
-                  <span className="font-semibold">
-                    {p.name}
-                    {!p.active && (
-                      <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-muted">
-                        {copy.players.archived}
-                      </span>
-                    )}
+                <Link href={`/players/${p.id}`} className="flex min-h-11 items-center gap-3">
+                  <Avatar name={p.name} path={p.photoPath} size={36} />
+                  <span className="flex min-w-0 flex-col justify-center">
+                    <span className="font-semibold">
+                      {p.name}
+                      {!p.active && (
+                        <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-muted">
+                          {copy.players.archived}
+                        </span>
+                      )}
+                    </span>
+                    {p.nickname && <span className="text-sm text-muted">“{p.nickname}”</span>}
                   </span>
-                  {p.nickname && <span className="text-sm text-muted">“{p.nickname}”</span>}
                 </Link>
               </td>
               <td className="num px-3 text-right text-lg">{formatElo(p.elo)}</td>

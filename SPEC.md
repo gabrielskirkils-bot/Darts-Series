@@ -204,6 +204,14 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 
 ---
 
+### 4.15 Player accounts `/me`
+- Anyone can log in with email (link or code). Spectators still never need an account.
+- **Linking:** a logged-in user without a player picks "Which player are you?" (active players without an account) and taps "This is me". An organizer sees the request on `/players` ("email says they're Name") and approves or rejects it. One open request per user; approving links the player and clears other requests for that player. Organizers can unlink on the player page. Organizers can be linked players too.
+- **A linked player edits only their own:** nickname, photo, and beer tracker opt-in; and counts their own beers on `/me` while a tournament they're entered in is open. Name, archive, results and everything else stay organizer-only.
+- **Photos:** cropped to a centered square and resized to 256 px in the browser (WebP, JPEG fallback on older devices), stored in the public `player-photos` bucket under `<player id>/`. Shown on the profile, the player list and the ranking (tablet and wider). Organizers can change any player's photo.
+- Enforced in the database: link/edit/photo through `security definer` functions that check `auth.uid()`; storage and beer policies allow the organizer or the linked player only.
+- The header shows "Me" for every logged-in user (gold until linked) and "Settings" for organizers.
+
 ## 5. Architecture
 
 - **Next.js App Router + TypeScript.** Public pages: server components reading Supabase (anon key); live parts (scoreboard, TV, tournament page) are client components with Realtime.
@@ -221,6 +229,7 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 | `/tournaments`, `/tournaments/new` | List, wizard | list public, wizard organizer |
 | `/t/[id]` | Tournament | public (actions — organizer) |
 | `/t/[id]/m/[matchId]` | Match details | public |
+| `/me` | My profile: link request, own nickname/photo/beers | logged in |
 | `/t/[id]/board/[n]` | Board screen | organizer |
 | `/t/[id]/tv` | TV | public |
 | `/settings` | Settings | organizer |

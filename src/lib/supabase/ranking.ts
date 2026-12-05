@@ -121,7 +121,13 @@ export function toTotals(s: StatsViewRow): StatTotals {
   };
 }
 
-export type PlayerName = { id: string; name: string; nickname: string | null; active: boolean };
+export type PlayerName = {
+  id: string;
+  name: string;
+  nickname: string | null;
+  active: boolean;
+  photoPath: string | null;
+};
 
 export type RankingSource = RankingData & {
   players: Map<string, PlayerName>;
@@ -138,7 +144,7 @@ export async function getRankingData(): Promise<RankingSource> {
     db.from("tournament_results").select("tournament_id, player_id, place, points"),
     db.from("player_tournament_stats").select("*"),
     db.from("elo_history").select("tournament_id, player_id, rating_before, rating_after, played_at, match_id"),
-    db.from("player_summary").select("id, name, nickname, active, elo"),
+    db.from("player_summary").select("id, name, nickname, active, elo, photo_path"),
     db
       .from("tournaments")
       .select("id, name")
@@ -193,7 +199,13 @@ export async function getRankingData(): Promise<RankingSource> {
   const currentElo = new Map<string, number>();
   for (const p of players.data!) {
     if (!p.id) continue;
-    playerMap.set(p.id, { id: p.id, name: p.name ?? "", nickname: p.nickname, active: p.active ?? true });
+    playerMap.set(p.id, {
+      id: p.id,
+      name: p.name ?? "",
+      nickname: p.nickname,
+      active: p.active ?? true,
+      photoPath: p.photo_path ?? null,
+    });
     currentElo.set(p.id, Number(p.elo ?? 1500));
   }
 

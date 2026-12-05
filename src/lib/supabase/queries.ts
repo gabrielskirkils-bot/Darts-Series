@@ -25,6 +25,10 @@ export type PlayerSummary = {
   points: number;
   tournaments: number;
   hasEntries: boolean;
+  /** Storage path of the photo, if any (see photoUrl). */
+  photoPath: string | null;
+  /** A user account is linked to this player. */
+  hasAccount: boolean;
 };
 
 type SummaryRow = {
@@ -36,6 +40,8 @@ type SummaryRow = {
   points: number | null;
   tournaments: number | null;
   has_entries: boolean | null;
+  photo_path: string | null;
+  has_account: boolean | null;
 };
 
 function toSummary(r: SummaryRow): PlayerSummary {
@@ -48,6 +54,8 @@ function toSummary(r: SummaryRow): PlayerSummary {
     points: r.points ?? 0,
     tournaments: r.tournaments ?? 0,
     hasEntries: r.has_entries ?? false,
+    photoPath: r.photo_path ?? null,
+    hasAccount: r.has_account ?? false,
   };
 }
 

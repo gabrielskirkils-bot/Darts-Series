@@ -272,6 +272,35 @@ export type Database = {
         }
         Relationships: []
       }
+      player_claims: {
+        Row: {
+          created_at: string
+          email: string | null
+          player_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          player_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          player_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_claims_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       players: {
         Row: {
           active: boolean
@@ -280,6 +309,8 @@ export type Database = {
           id: string
           name: string
           nickname: string | null
+          photo_path: string | null
+          user_id: string | null
         }
         Insert: {
           active?: boolean
@@ -288,6 +319,8 @@ export type Database = {
           id?: string
           name: string
           nickname?: string | null
+          photo_path?: string | null
+          user_id?: string | null
         }
         Update: {
           active?: boolean
@@ -296,6 +329,8 @@ export type Database = {
           id?: string
           name?: string
           nickname?: string | null
+          photo_path?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -521,10 +556,12 @@ export type Database = {
           active: boolean | null
           created_at: string | null
           elo: number | null
+          has_account: boolean | null
           has_entries: boolean | null
           id: string | null
           name: string | null
           nickname: string | null
+          photo_path: string | null
           points: number | null
           tournaments: number | null
         }
@@ -614,6 +651,17 @@ export type Database = {
           p_seq: number
           p_starter: number
         }
+        Returns: undefined
+      }
+      approve_player_link: { Args: { p_user: string }; Returns: undefined }
+      request_player_link: { Args: { p_player: string }; Returns: undefined }
+      set_player_photo: {
+        Args: { p_path: string | null; p_player: string }
+        Returns: undefined
+      }
+      unlink_player: { Args: { p_player: string }; Returns: undefined }
+      update_my_player: {
+        Args: { p_beer_public: boolean; p_nickname: string }
         Returns: undefined
       }
       remove_beer: {

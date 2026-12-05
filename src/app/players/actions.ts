@@ -91,6 +91,50 @@ export async function setBeerPublic(id: string, on: boolean): Promise<ActionStat
   }
 }
 
+/** Organizer approves a user's request to be linked to a player profile (SPEC 4.15). */
+export async function approveLink(userId: string): Promise<ActionState> {
+  try {
+    await requireOrganizer();
+    if (!UUID_RE.test(userId)) return { ok: false, message: copy.common.genericError };
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("approve_player_link", { p_user: userId });
+    if (error) return { ok: false, message: error.code === "P0001" ? copy.account.alreadyLinked : copy.common.genericError };
+    refresh();
+    return { ok: true, message: null };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Organizer turns a link request down. */
+export async function rejectLink(userId: string): Promise<ActionState> {
+  try {
+    await requireOrganizer();
+    const supabase = await createClient();
+    const { error } = await supabase.from("player_claims").delete().eq("user_id", userId);
+    if (error) return { ok: false, message: copy.common.genericError };
+    refresh();
+    return { ok: true, message: null };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Organizer removes the account link from a player. */
+export async function unlinkPlayer(id: string): Promise<ActionState> {
+  try {
+    await requireOrganizer();
+    if (!UUID_RE.test(id)) return { ok: false, message: copy.players.notFound };
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("unlink_player", { p_player: id });
+    if (error) return { ok: false, message: copy.common.genericError };
+    refresh();
+    return { ok: true, message: null };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 /** Deletes a player who never entered a tournament; anyone else must be archived. */
 export async function deletePlayer(id: string): Promise<ActionState> {
   try {

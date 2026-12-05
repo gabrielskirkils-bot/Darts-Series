@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Crest } from "@/components/crest";
-import { alertError, alertOk, alertWarn, card } from "@/components/ui";
+import { alertError, alertOk, card } from "@/components/ui";
 import { copy } from "@/lib/copy";
 import { getViewer } from "@/lib/supabase/auth";
 import { safeRedirectPath } from "@/lib/url";
@@ -34,7 +34,7 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
     <div className="space-y-4">
       {linkError && <p className={alertError}>{copy.login.linkExpired}</p>}
       {viewer && (
-        <div className={viewer.isOrganizer ? alertOk : alertWarn}>
+        <div className={alertOk}>
           <p>{copy.login.loggedInAs(viewer.email ?? "")}</p>
           <p>{viewer.isOrganizer ? copy.login.organizer : copy.login.notOrganizer}</p>
         </div>

@@ -51,15 +51,14 @@ async function AccountNav() {
   }
   return (
     <>
-      {viewer.isOrganizer ? (
+      {viewer.isOrganizer && (
         <Link href="/settings" className={navLinkClass}>
           {copy.nav.settings}
         </Link>
-      ) : (
-        <Link href="/login" className={`${navLinkClass} text-gold`} title={copy.login.notOrganizer}>
-          {copy.nav.readOnly}
-        </Link>
       )}
+      <Link href="/me" className={`${navLinkClass} ${viewer.playerId ? "" : "text-gold"}`}>
+        {copy.nav.me}
+      </Link>
       <form action={signOut}>
         <button type="submit" className={navLinkClass}>
           {copy.nav.logout}

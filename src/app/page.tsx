@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
 import { Suspense } from "react";
 import { Crest } from "@/components/crest";
 import { PeriodPicker, periodFromParam } from "@/components/period-picker";
@@ -213,9 +214,12 @@ function RankingTable({ view, players }: { view: RankingView; players: Map<strin
                   <MovementBadge movement={r.movement} />
                 </td>
                 <td className="px-2 py-1">
-                  <Link href={`/players/${r.playerId}`} className="flex min-h-11 flex-col justify-center">
-                    <span className="font-semibold">{p?.name}</span>
-                    {p?.nickname && <span className="text-sm text-muted">“{p.nickname}”</span>}
+                  <Link href={`/players/${r.playerId}`} className="flex min-h-11 items-center gap-2.5">
+                    <Avatar name={p?.name ?? ""} path={p?.photoPath} size={32} className="hidden sm:inline-flex" />
+                    <span className="flex min-w-0 flex-col justify-center">
+                      <span className="font-semibold">{p?.name}</span>
+                      {p?.nickname && <span className="text-sm text-muted">“{p.nickname}”</span>}
+                    </span>
                   </Link>
                 </td>
                 <td className={`${td} font-bold text-ink`}>{r.points}</td>

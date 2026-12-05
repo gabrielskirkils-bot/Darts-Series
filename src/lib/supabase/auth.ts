@@ -6,10 +6,12 @@ export type Viewer = {
   userId: string;
   email: string | null;
   isOrganizer: boolean;
+  /** The player profile linked to this account, if any (SPEC 4.15). */
+  playerId: string | null;
 };
 
 /**
- * The logged-in user and whether they're an organizer, or null for anonymous.
+ * The logged-in user, whether they're an organizer and their linked player, or null for anonymous.
  * Reads cookies, so render callers behind <Suspense>. Deduplicated per request.
  */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
@@ -17,11 +19,15 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  const { data: isOrganizer } = await supabase.rpc("is_organizer");
+  const [{ data: isOrganizer }, { data: player }] = await Promise.all([
+    supabase.rpc("is_organizer"),
+    supabase.from("players").select("id").eq("user_id", claims.sub).maybeSingle(),
+  ]);
   return {
     userId: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
     isOrganizer: isOrganizer === true,
+    playerId: player?.id ?? null,
   };
 });
 

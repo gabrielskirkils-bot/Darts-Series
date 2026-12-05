@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { Avatar } from "@/components/avatar";
 import { LineChart } from "@/components/line-chart";
+import { PhotoEditor } from "@/components/photo-editor";
 import { PeriodPicker, periodFromParam } from "@/components/period-picker";
 import { alertError, card } from "@/components/ui";
 import { copy, formatAverage, formatElo, formatEloChange, formatPercent } from "@/lib/copy";
@@ -14,7 +16,7 @@ import { getPlayerMatches, getRankingData } from "@/lib/supabase/ranking";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/time";
 import { EditPlayerForm } from "../player-form";
-import { BeerToggle, PlayerAdminActions } from "./player-admin";
+import { AccountLink, BeerToggle, PlayerAdminActions } from "./player-admin";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -71,16 +73,24 @@ async function PlayerContent({
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-4xl font-bold tracking-wide uppercase">
-          {player.name}
-          {!player.active && (
-            <span className="ml-3 align-middle rounded bg-surface-2 px-2 py-1 text-sm font-medium text-muted normal-case">
-              {copy.players.archived}
-            </span>
+      <header className="flex items-center gap-4">
+        <Avatar name={player.name} path={player.photoPath} size={80} />
+        <div className="min-w-0">
+          <h1 className="font-display text-4xl font-bold tracking-wide uppercase">
+            {player.name}
+            {!player.active && (
+              <span className="ml-3 align-middle rounded bg-surface-2 px-2 py-1 text-sm font-medium text-muted normal-case">
+                {copy.players.archived}
+              </span>
+            )}
+          </h1>
+          {player.nickname && <p className="text-lg text-muted">“{player.nickname}”</p>}
+          {viewer?.playerId === player.id && (
+            <Link href="/me" className="text-sm text-gold hover:underline">
+              {copy.account.itsYou} · {copy.account.edit}
+            </Link>
           )}
-        </h1>
-        {player.nickname && <p className="text-lg text-muted">“{player.nickname}”</p>}
+        </div>
       </header>
 
       <dl className="grid grid-cols-3 gap-3 sm:max-w-xl">
@@ -138,7 +148,11 @@ async function PlayerContent({
         <section className={`${card} space-y-4`}>
           <h2 className="font-display text-xl font-bold uppercase">{copy.players.editTitle}</h2>
           <EditPlayerForm player={player} players={allPlayers} />
+          <div className="border-t border-line pt-4">
+            <PhotoEditor playerId={player.id} name={player.name} path={player.photoPath} />
+          </div>
           <BeerToggle id={player.id} on={beerPlayers.has(player.id)} />
+          <AccountLink id={player.id} linked={player.hasAccount} />
           <PlayerAdminActions id={player.id} active={player.active} canDelete={!player.hasEntries} />
         </section>
       )}

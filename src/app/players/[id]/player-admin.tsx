@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { alertError, btnDanger, btnSecondary } from "@/components/ui";
 import { copy } from "@/lib/copy";
-import { deletePlayer, setBeerPublic, setPlayerActive } from "../actions";
+import { deletePlayer, setBeerPublic, setPlayerActive, unlinkPlayer } from "../actions";
 
 /** Archive / restore and (for players without tournaments) delete with confirmation. */
 export function PlayerAdminActions({ id, active, canDelete }: { id: string; active: boolean; canDelete: boolean }) {
@@ -91,6 +91,41 @@ export function BeerToggle({ id, on }: { id: string; on: boolean }) {
       <p id="beer-toggle-hint" className="text-sm text-muted">
         {copy.beers.toggleHint}
       </p>
+      {error && (
+        <p className={alertError} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Organizers: whether an account is linked, with a way to remove the link. */
+export function AccountLink({ id, linked }: { id: string; linked: boolean }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="space-y-2 border-t border-line pt-4">
+      <p className="font-semibold">{copy.account.linkedAccount}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-sm text-muted">{linked ? copy.account.linked : copy.account.notLinked}</span>
+        {linked && (
+          <button
+            type="button"
+            className={btnSecondary}
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                setError(null);
+                const result = await unlinkPlayer(id);
+                if (!result.ok) setError(result.message);
+              })
+            }
+          >
+            {copy.account.unlink}
+          </button>
+        )}
+      </div>
       {error && (
         <p className={alertError} role="alert">
           {error}
