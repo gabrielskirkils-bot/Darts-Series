@@ -57,6 +57,27 @@ export function dayTopThree(stats: Readonly<Record<string, StatTotals>>): Record
 }
 
 // ---------------------------------------------------------------
+// Beers (Phase 3): fun only, never part of points, Elo or stats
+// ---------------------------------------------------------------
+
+/** Beers per player in one tournament (only opted-in players have rows). */
+export type BeerCount = { tournamentId: string; playerId: string; beers: number };
+
+/** Beers per player in `tournamentId`. */
+export function beersByPlayer(beers: readonly BeerCount[], tournamentId: string): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const b of beers) {
+    if (b.tournamentId === tournamentId) result[b.playerId] = (result[b.playerId] ?? 0) + b.beers;
+  }
+  return result;
+}
+
+/** Today's top 3 drinkers. */
+export function beerPodium(counts: Readonly<Record<string, number>>): PodiumEntry[] {
+  return podium(Object.entries(counts).map(([playerId, value]) => ({ playerId, value })));
+}
+
+// ---------------------------------------------------------------
 // Season highlights (season = calendar year)
 // ---------------------------------------------------------------
 
@@ -87,6 +108,8 @@ export type SeasonHighlights = {
   podiums: Highlight | null;
   t26: Highlight | null;
   t41: Highlight | null;
+  /** Most beers over the season (opted-in players only). */
+  beerChampion: Highlight | null;
 };
 
 /** A day average only counts with this many darts (about two full legs). */
@@ -113,7 +136,11 @@ function keepBest(map: Map<string, number>, id: string, value: number, lowest = 
 }
 
 /** Highlights of finished tournaments in `year`, or null if there are none. */
-export function seasonHighlights(data: RankingData, year: number): SeasonHighlights | null {
+export function seasonHighlights(
+  data: RankingData,
+  year: number,
+  beers: readonly BeerCount[] = [],
+): SeasonHighlights | null {
   const tournaments = data.tournaments.filter((t) => Number(t.date.slice(0, 4)) === year);
   if (tournaments.length === 0) return null;
   const ids = new Set(tournaments.map((t) => t.id));
@@ -157,6 +184,9 @@ export function seasonHighlights(data: RankingData, year: number): SeasonHighlig
     add(t41, s.playerId, t.t41);
   }
 
+  const beerTotals = new Map<string, number>();
+  for (const b of beers) if (ids.has(b.tournamentId)) add(beerTotals, b.playerId, b.beers);
+
   const podiums = new Map<string, number>();
   for (const r of data.results) if (ids.has(r.tournamentId) && r.place <= 3) add(podiums, r.playerId, 1);
 
@@ -172,5 +202,6 @@ export function seasonHighlights(data: RankingData, year: number): SeasonHighlig
     podiums: best(podiums),
     t26: best(t26),
     t41: best(t41),
+    beerChampion: best(beerTotals),
   };
 }

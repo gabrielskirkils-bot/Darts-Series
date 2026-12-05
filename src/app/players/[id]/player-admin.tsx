@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { alertError, btnDanger, btnSecondary } from "@/components/ui";
 import { copy } from "@/lib/copy";
-import { deletePlayer, setPlayerActive } from "../actions";
+import { deletePlayer, setBeerPublic, setPlayerActive } from "../actions";
 
 /** Archive / restore and (for players without tournaments) delete with confirmation. */
 export function PlayerAdminActions({ id, active, canDelete }: { id: string; active: boolean; canDelete: boolean }) {
@@ -48,6 +48,49 @@ export function PlayerAdminActions({ id, active, canDelete }: { id: string; acti
       </div>
       <p className="text-sm text-muted">{canDelete ? copy.players.deleteHint : copy.players.cannotDelete}</p>
       <p className="text-sm text-muted">{copy.players.archivedNote}</p>
+      {error && (
+        <p className={alertError} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** On/off switch for the beer tracker (opt-in, because beer counts are public). */
+export function BeerToggle({ id, on }: { id: string; on: boolean }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="space-y-2 border-t border-line pt-4">
+      <div className="flex items-center justify-between gap-4">
+        <span id="beer-toggle-label" className="font-semibold">
+          🍺 {copy.beers.toggle}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-labelledby="beer-toggle-label"
+          aria-describedby="beer-toggle-hint"
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              setError(null);
+              const result = await setBeerPublic(id, !on);
+              if (!result.ok) setError(result.message);
+            })
+          }
+          className={`flex min-h-11 min-w-20 items-center justify-center rounded-full border px-4 font-semibold transition-colors disabled:opacity-50 ${
+            on ? "border-gold bg-gold text-bg" : "border-line bg-surface-2 text-muted"
+          }`}
+        >
+          {on ? copy.beers.on : copy.beers.off}
+        </button>
+      </div>
+      <p id="beer-toggle-hint" className="text-sm text-muted">
+        {copy.beers.toggleHint}
+      </p>
       {error && (
         <p className={alertError} role="alert">
           {error}

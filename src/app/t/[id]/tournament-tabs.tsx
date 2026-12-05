@@ -5,6 +5,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { copy, formatAverage, formatEloChange, formatPercent, matchLabel, roundLabel } from "@/lib/copy";
 import { roundName } from "@/lib/domain/bracket";
 import type { StandingRow } from "@/lib/domain/groups";
+import type { PodiumEntry } from "@/lib/domain/highlights";
 import type { statsTable } from "@/lib/domain/ranking";
 import type { Format } from "@/lib/domain/structure";
 import type { MatchRow, TournamentOverview, TournamentStatus } from "@/lib/domain/tournament";
@@ -35,12 +36,15 @@ export function TournamentTabs({
   stats,
   results,
   eloChanges,
+  beers,
 }: Shared & {
   format: Format;
   overview: TournamentOverview;
   stats: StatsView;
   results: ResultRow[];
   eloChanges: Record<string, number>;
+  /** Today's top 3 drinkers (opted-in players only). */
+  beers: PodiumEntry[];
 }) {
   const tabs: Tab[] = [
     ...(format !== "ko" ? (["groups"] as const) : []),
@@ -99,7 +103,7 @@ export function TournamentTabs({
         {tab === "groups" && <GroupsPanel {...shared} format={format} overview={overview} />}
         {tab === "bracket" && <BracketPanel {...shared} overview={overview} />}
         {tab === "matches" && <MatchesPanel {...shared} overview={overview} />}
-        {tab === "stats" && <StatsPanel stats={stats} names={names} />}
+        {tab === "stats" && <StatsPanel stats={stats} names={names} beers={beers} />}
         {tab === "results" && <ResultsPanel results={results} names={names} eloChanges={eloChanges} />}
       </div>
     </div>
@@ -110,8 +114,37 @@ export function TournamentTabs({
 // Stats (for the day) and Results
 // ---------------------------------------------------------------
 
-function StatsPanel({ stats, names }: { stats: StatsView; names: Record<string, string> }) {
-  if (stats.rows.length === 0) return <p className="text-muted">{copy.tournament.statsEmpty}</p>;
+/** Today's top 3 drinkers; hidden until someone opted in has a beer. */
+function BeerPodium({ beers, names }: { beers: PodiumEntry[]; names: Record<string, string> }) {
+  if (beers.length === 0) return null;
+  return (
+    <section aria-labelledby="beers-title" className="space-y-2">
+      <h2 id="beers-title" className="font-display text-2xl font-bold uppercase">
+        <span aria-hidden>🍺 </span>
+        {copy.beers.topDrinkers}
+      </h2>
+      <ol className="grid gap-2 sm:grid-cols-3">
+        {beers.map((e) => (
+          <li key={e.playerId} className="flex items-baseline gap-3 rounded-lg border border-line bg-surface p-3">
+            <span className={`num text-2xl font-bold ${e.position === 1 ? "text-gold" : "text-muted"}`}>{e.position}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold">{names[e.playerId] ?? copy.tournament.unknownPlayer}</span>
+            <span className="num text-xl font-bold">{copy.beers.count(e.value)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function StatsPanel({ stats, names, beers }: { stats: StatsView; names: Record<string, string>; beers: PodiumEntry[] }) {
+  if (stats.rows.length === 0) {
+    return (
+      <div className="space-y-5">
+        <p className="text-muted">{copy.tournament.statsEmpty}</p>
+        <BeerPodium beers={beers} names={names} />
+      </div>
+    );
+  }
   const c = copy.tournament.statsColumns;
   const name = (id: string) => names[id] ?? copy.tournament.unknownPlayer;
   const leaders = [
@@ -140,6 +173,7 @@ function StatsPanel({ stats, names }: { stats: StatsView; names: Record<string, 
           ))}
         </dl>
       </section>
+      <BeerPodium beers={beers} names={names} />
       <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full text-left">
           <thead className="bg-surface text-xs tracking-wide text-muted uppercase">

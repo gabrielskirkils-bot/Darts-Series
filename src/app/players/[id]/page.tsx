@@ -8,11 +8,13 @@ import { alertError, card } from "@/components/ui";
 import { copy, formatAverage, formatElo, formatEloChange, formatPercent } from "@/lib/copy";
 import { playerProfile, rankingYears, type PlayerProfile } from "@/lib/domain/ranking";
 import { getViewer } from "@/lib/supabase/auth";
+import { fetchBeerPlayers } from "@/lib/supabase/beers";
 import { getPlayer, listPlayers } from "@/lib/supabase/queries";
 import { getPlayerMatches, getRankingData } from "@/lib/supabase/ranking";
+import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/time";
 import { EditPlayerForm } from "../player-form";
-import { PlayerAdminActions } from "./player-admin";
+import { BeerToggle, PlayerAdminActions } from "./player-admin";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -52,7 +54,14 @@ async function PlayerContent({
   const [player, viewer, ranking, matches] = data;
   if (!player) notFound();
   const canEdit = viewer?.isOrganizer ?? false;
-  const allPlayers = canEdit ? await listPlayers().catch(() => []) : [];
+  const [allPlayers, beerPlayers] = canEdit
+    ? await Promise.all([
+        listPlayers().catch(() => []),
+        createClient()
+          .then((db) => fetchBeerPlayers(db, [id]))
+          .catch(() => new Set<string>()),
+      ])
+    : [[], new Set<string>()];
 
   const years = rankingYears(ranking.tournaments);
   const period = periodFromParam(query.year, years);
@@ -129,6 +138,7 @@ async function PlayerContent({
         <section className={`${card} space-y-4`}>
           <h2 className="font-display text-xl font-bold uppercase">{copy.players.editTitle}</h2>
           <EditPlayerForm player={player} players={allPlayers} />
+          <BeerToggle id={player.id} on={beerPlayers.has(player.id)} />
           <PlayerAdminActions id={player.id} active={player.active} canDelete={!player.hasEntries} />
         </section>
       )}

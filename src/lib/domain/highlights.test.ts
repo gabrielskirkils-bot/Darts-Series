@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dayTopThree, MIN_AVERAGE_DARTS, podium, seasonHighlights, seasonYear } from "./highlights";
+import {
+  beerPodium,
+  beersByPlayer,
+  dayTopThree,
+  MIN_AVERAGE_DARTS,
+  podium,
+  seasonHighlights,
+  seasonYear,
+} from "./highlights";
 import type { RankingData } from "./ranking";
 import { EMPTY_TOTALS, type StatTotals } from "./stats";
 
@@ -124,6 +132,17 @@ describe("seasonHighlights", () => {
     expect(h.podiums).toEqual({ playerIds: ["a", "b"], value: 2 });
     expect(h.t26).toEqual({ playerIds: ["b"], value: 7 });
     expect(h.t41).toEqual({ playerIds: ["b", "c"], value: 2 });
+    expect(h.beerChampion).toBeNull();
+  });
+
+  it("beer champion sums the season's beers only", () => {
+    const h = seasonHighlights(data, 2026, [
+      { tournamentId: "t0", playerId: "c", beers: 20 },
+      { tournamentId: "t1", playerId: "a", beers: 4 },
+      { tournamentId: "t2", playerId: "a", beers: 3 },
+      { tournamentId: "t2", playerId: "b", beers: 6 },
+    ])!;
+    expect(h.beerChampion).toEqual({ playerIds: ["a"], value: 7 });
   });
 
   it("a shared lead has a gap of 0; nothing to show without tournaments", () => {
@@ -136,5 +155,28 @@ describe("seasonHighlights", () => {
     };
     expect(seasonHighlights(tied, 2026)!.leader).toEqual({ playerIds: ["a", "b"], value: 100, gap: 0 });
     expect(seasonHighlights(data, 2030)).toBeNull();
+  });
+});
+
+describe("beers", () => {
+  const beers = [
+    { tournamentId: "t1", playerId: "a", beers: 3 },
+    { tournamentId: "t1", playerId: "b", beers: 5 },
+    { tournamentId: "t1", playerId: "c", beers: 3 },
+    { tournamentId: "t1", playerId: "d", beers: 1 },
+    { tournamentId: "t2", playerId: "a", beers: 9 },
+  ];
+
+  it("counts one tournament's beers per player", () => {
+    expect(beersByPlayer(beers, "t1")).toEqual({ a: 3, b: 5, c: 3, d: 1 });
+    expect(beersByPlayer(beers, "none")).toEqual({});
+  });
+
+  it("top 3 drinkers, ties sharing a place", () => {
+    expect(beerPodium(beersByPlayer(beers, "t1")).map((e) => [e.playerId, e.value, e.position])).toEqual([
+      ["b", 5, 1],
+      ["a", 3, 2],
+      ["c", 3, 2],
+    ]);
   });
 });

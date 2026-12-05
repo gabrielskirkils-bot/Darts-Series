@@ -192,6 +192,13 @@ On finish, `tournament_results` stores place and points (frozen, so later table 
 - A "26" or "41" is a visit of exactly that score that isn't a bust or a checkout.
 - Updates via Supabase Realtime, no reload. `prefers-reduced-motion` → no animation.
 
+### 4.13a Beer tracker (fun only)
+- **Opt-in per player:** an organizer switches "Beer tracker" on in the player's profile. Only opted-in players get a counter, and only their counts are public. Switching it off hides that player's counts everywhere (organizers included).
+- Scoreboard: under each opted-in player's panel, a 🍺 button (+1) and a − button (removes their newest beer). Counts are for the whole tournament day, not per match. Optimistic, like scoring.
+- Tournament Stats tab: "Today's top drinkers" (top 3, ties share a place), shown once someone has a beer.
+- TV: a full-width "Most beers" tile on Today's top 3, and "Beer champion" (season total) in the season highlights.
+- Never part of points, Elo or stats. Stored as one row per beer (`beers`), counts via `player_tournament_beers`. RLS: anyone reads opted-in players' rows; only organizers add (opted-in players only) or remove.
+
 ### 4.14 Settings `/settings` (organizer)
 Points table (add/remove rows), Elo match K, placing K and start rating, default formats for the three stages, default board count, "Ask darts at double".
 

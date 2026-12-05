@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import type { BeerSide } from "@/components/scoreboard/beer-bar";
 import { Scoreboard } from "@/components/scoreboard/scoreboard";
 import { alertError, alertWarn, btnPrimary } from "@/components/ui";
 import { copy, matchLabel, withRank } from "@/lib/copy";
+import { beersByPlayer } from "@/lib/domain/highlights";
 import { busyPlayers, isPlayable, liveOnBoard, nextMatch, waitingMatches } from "@/lib/domain/queue";
 import { getViewer } from "@/lib/supabase/auth";
 import { getSettings } from "@/lib/supabase/queries";
 import { getAllTimeRanks } from "@/lib/supabase/ranking";
+import { fetchBeerCounts, fetchBeerPlayers } from "@/lib/supabase/beers";
 import { createClient } from "@/lib/supabase/server";
 import { getTournament, getTournamentName } from "@/lib/supabase/tournaments";
 import { fetchMatchVisits } from "@/lib/supabase/visits";
@@ -87,8 +90,17 @@ async function BoardContent({ params }: { params: PageProps<"/t/[id]/board/[n]">
   );
 
   if (live) {
-    const visits = await fetchMatchVisits(await createClient(), live.id).catch(() => null);
+    const db = await createClient();
+    const playerIds = [live.p1!, live.p2!] as const;
+    const [visits, beerPlayers, beerCounts] = await Promise.all([
+      fetchMatchVisits(db, live.id).catch(() => null),
+      // Beers are extras: if they fail to load, the scoreboard still works without them.
+      fetchBeerPlayers(db, playerIds).catch(() => new Set<string>()),
+      fetchBeerCounts(db, [t.id]).catch(() => []),
+    ]);
     if (!visits) return <p className={alertError}>{copy.common.loadError}</p>;
+    const beerCount = beersByPlayer(beerCounts, t.id);
+    const plainNames = Object.fromEntries(t.entrants.map((e) => [e.playerId, e.name]));
     return (
       <div className="space-y-3">
         <LiveRefresh tournamentId={t.id} />
@@ -104,6 +116,14 @@ async function BoardContent({ params }: { params: PageProps<"/t/[id]/board/[n]">
           askDoubles={settings.askDoubles}
           initial={visits}
           startedAt={live.startedAt ?? null}
+          beers={
+            playerIds.map((id) => ({
+              playerId: id,
+              name: plainNames[id] ?? "",
+              enabled: beerPlayers.has(id),
+              count: beerCount[id] ?? 0,
+            })) as [BeerSide, BeerSide]
+          }
         />
       </div>
     );

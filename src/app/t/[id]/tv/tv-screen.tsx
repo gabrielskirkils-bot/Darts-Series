@@ -57,6 +57,7 @@ export function TvScreen({
   bracket,
   rounds,
   today,
+  beers,
   season,
   upNext,
   ranking,
@@ -74,6 +75,8 @@ export function TvScreen({
   bracket: { columns: MatchRow[][]; third: MatchRow | null };
   rounds: number;
   today: Record<DayCategory, PodiumEntry[]>;
+  /** Today's top 3 drinkers (opted-in players only). */
+  beers: PodiumEntry[];
   season: SeasonHighlights | null;
   upNext: TvUpNext[];
   ranking: { playerId: string; name: string; position: number; points: number; average: number | null }[];
@@ -81,13 +84,13 @@ export function TvScreen({
 }) {
   const slides = useMemo(() => {
     const list: Slide[] = [];
-    if (DAY_CATEGORIES.some((c) => today[c].length > 0)) list.push("today");
+    if (DAY_CATEGORIES.some((c) => today[c].length > 0) || beers.length > 0) list.push("today");
     if (tables.length > 0) list.push("groups");
     if (bracket.columns.length > 0) list.push("bracket");
     if (season) list.push("season");
     if (ranking.length > 0) list.push("ranking");
     return list;
-  }, [today, tables.length, bracket.columns.length, season, ranking.length]);
+  }, [today, beers.length, tables.length, bracket.columns.length, season, ranking.length]);
 
   const [index, setIndex] = useState(0);
   useEffect(() => {
@@ -161,7 +164,7 @@ export function TvScreen({
                   <GroupsSlide tables={tables} names={names} qualifiers={qualifiers} isRoundRobin={isRoundRobin} />
                 )}
                 {slide === "bracket" && <BracketSlide bracket={bracket} rounds={rounds} names={names} />}
-                {slide === "today" && <TodaySlide today={today} names={names} />}
+                {slide === "today" && <TodaySlide today={today} beers={beers} names={names} />}
                 {slide === "season" && season && <SeasonSlide season={season} names={names} />}
                 {slide === "ranking" && <RankingSlide ranking={ranking} />}
               </div>
@@ -369,27 +372,64 @@ const TODAY_FORMAT: Record<DayCategory, (v: number) => string> = {
   t41: String,
 };
 
-/** Today's top 3 per category, six tiles. */
-function TodaySlide({ today, names }: { today: Record<DayCategory, PodiumEntry[]>; names: Record<string, string> }) {
+type TodayTile = DayCategory | "beers";
+
+/** Today's top 3 per category: six tiles, plus a full-width beer tile once someone has one. */
+function TodaySlide({
+  today,
+  beers,
+  names,
+}: {
+  today: Record<DayCategory, PodiumEntry[]>;
+  beers: PodiumEntry[];
+  names: Record<string, string>;
+}) {
+  const tiles: TodayTile[] = beers.length > 0 ? [...DAY_CATEGORIES, "beers"] : [...DAY_CATEGORIES];
+  const entries = (c: TodayTile) => (c === "beers" ? beers : today[c]);
+  const format = (c: DayCategory, v: number) => TODAY_FORMAT[c](v);
   return (
-    <div className="grid h-full grid-cols-2 grid-rows-3 gap-[0.8vw]">
-      {DAY_CATEGORIES.map((c) => (
-        <div key={c} className="flex min-h-0 flex-col rounded-[0.8vw] bg-surface-2 px-[1vw] py-[0.8vh]">
+    <div
+      className="grid h-full grid-cols-2 gap-[0.8vw]"
+      style={{ gridTemplateRows: `repeat(${Math.ceil(tiles.length / 2)}, minmax(0, 1fr))` }}
+    >
+      {tiles.map((c) => (
+        <div
+          key={c}
+          className={`flex min-h-0 flex-col rounded-[0.8vw] bg-surface-2 px-[1vw] py-[0.8vh] ${
+            c === "beers" ? "col-span-2" : ""
+          }`}
+        >
           <p className="text-[1.1vw] font-semibold tracking-wide text-muted uppercase">{copy.tv.today[c]}</p>
-          {today[c].length === 0 ? (
+          {entries(c).length === 0 ? (
             <p className="mt-[0.6vh] text-[1.2vw] text-muted">{copy.tv.nobodyYet}</p>
           ) : (
-            <ol className="mt-[0.4vh] flex flex-1 flex-col justify-around">
-              {today[c].map((e) => (
-                <li key={e.playerId} className="flex items-baseline gap-[0.6vw] text-[1.35vw] leading-tight">
+            <ol
+              className={`mt-[0.4vh] flex flex-1 ${
+                c === "beers" ? "items-center justify-between gap-[1.5vw]" : "flex-col justify-around"
+              }`}
+            >
+              {entries(c).map((e) => (
+                <li
+                  key={e.playerId}
+                  className={`text-[1.35vw] leading-tight ${
+                    // Beers sit side by side: place and count on top, the name below.
+                    c === "beers"
+                      ? "grid min-w-0 flex-1 grid-cols-[auto_1fr] items-baseline gap-x-[0.6vw]"
+                      : "flex items-baseline gap-[0.6vw]"
+                  }`}
+                >
                   <span className={`num w-[1.4vw] font-bold ${e.position === 1 ? "text-gold" : "text-muted"}`}>
                     {e.position}
                   </span>
-                  <span className={`min-w-0 flex-1 truncate ${e.position === 1 ? "font-semibold" : ""}`}>
+                  <span
+                    className={`min-w-0 truncate ${c === "beers" ? "order-last col-span-2" : "flex-1"} ${
+                      e.position === 1 ? "font-semibold" : ""
+                    }`}
+                  >
                     {names[e.playerId]}
                   </span>
                   <span className={`num font-bold ${e.position === 1 ? "text-gold" : ""}`}>
-                    {TODAY_FORMAT[c](e.value)}
+                    {c === "beers" ? copy.beers.count(e.value) : format(c, e.value)}
                   </span>
                 </li>
               ))}
@@ -415,13 +455,24 @@ function SeasonSlide({ season, names }: { season: SeasonHighlights; names: Recor
     { key: "podiums", label: s.podiums, h: season.podiums, value: String },
     { key: "t26", label: s.t26, h: season.t26, value: String },
     { key: "t41", label: s.t41, h: season.t41, value: String },
+    ...(season.beerChampion
+      ? [{ key: "beers", label: s.beerChampion, h: season.beerChampion, value: String }]
+      : []),
   ];
   return (
     <div className="flex h-full flex-col gap-[0.8vh]">
       <p className="text-[1.2vw] text-gold">{s.heading(season.year, season.tournaments)}</p>
-      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-3 gap-[0.7vw]">
+      <div
+        className="grid min-h-0 flex-1 grid-cols-3 gap-[0.7vw]"
+        style={{ gridTemplateRows: `repeat(${Math.ceil(cards.length / 3)}, minmax(0, 1fr))` }}
+      >
         {cards.map(({ key, label, h, value, note }) => (
-          <div key={key} className="flex min-h-0 min-w-0 flex-col justify-center rounded-[0.8vw] bg-surface-2 px-[0.9vw] py-[0.6vh]">
+          <div
+            key={key}
+            className={`flex min-h-0 min-w-0 flex-col justify-center rounded-[0.8vw] bg-surface-2 px-[0.9vw] py-[0.6vh] ${
+              key === "beers" ? "col-span-3" : ""
+            }`}
+          >
             <p className="truncate text-[0.95vw] text-muted uppercase">{label}</p>
             <p className="num text-[2.4vw] leading-tight font-bold">{h ? value(h.value) : "–"}</p>
             <p className="line-clamp-2 text-[1.15vw] leading-tight">{h ? who(h) : copy.tv.nobodyYet}</p>

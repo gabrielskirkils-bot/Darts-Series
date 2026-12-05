@@ -76,6 +76,21 @@ export async function setPlayerActive(id: string, active: boolean): Promise<Acti
   }
 }
 
+/** Beer tracker opt-in (Phase 3): only opted-in players get a 🍺 counter and public counts. */
+export async function setBeerPublic(id: string, on: boolean): Promise<ActionState> {
+  try {
+    await requireOrganizer();
+    if (!UUID_RE.test(id)) return { ok: false, message: copy.players.notFound };
+    const supabase = await createClient();
+    const { error } = await supabase.from("players").update({ beer_public: on }).eq("id", id);
+    if (error) return { ok: false, message: copy.common.genericError };
+    refresh();
+    return { ok: true, message: null };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 /** Deletes a player who never entered a tournament; anyone else must be archived. */
 export async function deletePlayer(id: string): Promise<ActionState> {
   try {

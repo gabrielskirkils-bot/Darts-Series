@@ -20,6 +20,7 @@ import {
   type VisitInput,
 } from "@/lib/domain/match";
 import type { MatchVisits } from "@/lib/supabase/visits";
+import { BeerBar, type BeerSide } from "./beer-bar";
 import { useMatchSync } from "./use-match-sync";
 import { CheckoutDialog, DoublesDialog } from "./visit-dialogs";
 
@@ -39,6 +40,7 @@ export function Scoreboard({
   askDoubles,
   initial,
   startedAt,
+  beers,
 }: {
   tournamentId: string;
   matchId: string;
@@ -49,6 +51,8 @@ export function Scoreboard({
   askDoubles: boolean;
   initial: MatchVisits;
   startedAt: string | null;
+  /** Beer counters (opted-in players only); null hides them. */
+  beers?: [BeerSide, BeerSide] | null;
 }) {
   const setup: MatchSetup = useMemo(
     () => ({ startScore, bestOf, firstStarter: initial.firstStarter }),
@@ -233,6 +237,7 @@ export function Scoreboard({
               />
             ))}
           </div>
+          {beers && <BeerBar tournamentId={tournamentId} sides={beers} />}
           <div className="hidden lg:block">
             <History rows={history} players={players} />
           </div>

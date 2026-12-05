@@ -2,10 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { copy, matchLabel, withRank } from "@/lib/copy";
-import { dayTopThree, seasonHighlights, seasonYear } from "@/lib/domain/highlights";
+import {
+  beerPodium,
+  beersByPlayer,
+  dayTopThree,
+  seasonHighlights,
+  seasonYear,
+  type BeerCount,
+} from "@/lib/domain/highlights";
 import { boardAssignments, upNext } from "@/lib/domain/queue";
 import { rankingView, rankPositions } from "@/lib/domain/ranking";
 import { latestResults, tournamentOverview } from "@/lib/domain/tournament";
+import { fetchBeerCounts } from "@/lib/supabase/beers";
 import { getRankingData } from "@/lib/supabase/ranking";
 import { createClient } from "@/lib/supabase/server";
 import { getTournament, getTournamentName } from "@/lib/supabase/tournaments";
@@ -39,9 +47,15 @@ export default function TvPage({ params }: PageProps<"/t/[id]/tv">) {
 async function TvContent({ params }: { params: PageProps<"/t/[id]/tv">["params"] }) {
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
-  const data = await Promise.all([getTournament(id), getRankingData()]).catch(() => null);
+  const db = await createClient();
+  const data = await Promise.all([
+    getTournament(id),
+    getRankingData(),
+    // Beers are extras: the TV still works if they fail to load.
+    fetchBeerCounts(db).catch((): BeerCount[] => []),
+  ]).catch(() => null);
   if (!data) return <p className="p-[2vw] text-[2vw]">{copy.common.loadError}</p>;
-  const [t, ranking] = data;
+  const [t, ranking, beers] = data;
   if (!t) notFound();
 
   const names = Object.fromEntries(t.entrants.map((e) => [e.playerId, e.name]));
@@ -53,7 +67,6 @@ async function TvContent({ params }: { params: PageProps<"/t/[id]/tv">["params"]
   const ranked = (playerId: string | null) => (playerId ? withRank(names[playerId] ?? "", ranks[playerId]) : "");
   const overview = tournamentOverview(t);
   const rounds = overview.rounds;
-  const db = await createClient();
 
   const boards: TvBoard[] = await Promise.all(
     boardAssignments(t.matches, t.boards).map(async ({ board, live, next }) => {
@@ -101,7 +114,8 @@ async function TvContent({ params }: { params: PageProps<"/t/[id]/tv">["params"]
         bracket={overview.bracket}
         rounds={rounds}
         today={dayTopThree(t.stats)}
-        season={year === null ? null : seasonHighlights(ranking, year)}
+        beers={beerPodium(beersByPlayer(beers, t.id))}
+        season={year === null ? null : seasonHighlights(ranking, year, beers)}
         upNext={upNext(t.matches, t.boards, UP_NEXT).map(({ match, blocked }) => ({
           id: match.id,
           label: matchLabel(match, rounds),

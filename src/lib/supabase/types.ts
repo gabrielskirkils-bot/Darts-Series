@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      beers: {
+        Row: {
+          created_at: string
+          id: string
+          player_id: string
+          tournament_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          player_id: string
+          tournament_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          player_id?: string
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beers_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beers_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       elo_history: {
         Row: {
           match_id: string
@@ -239,6 +275,7 @@ export type Database = {
       players: {
         Row: {
           active: boolean
+          beer_public: boolean
           created_at: string
           id: string
           name: string
@@ -246,6 +283,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          beer_public?: boolean
           created_at?: string
           id?: string
           name: string
@@ -253,6 +291,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          beer_public?: boolean
           created_at?: string
           id?: string
           name?: string
@@ -491,6 +530,15 @@ export type Database = {
         }
         Relationships: []
       }
+      player_tournament_beers: {
+        Row: {
+          beers: number | null
+          last_at: string | null
+          player_id: string | null
+          tournament_id: string | null
+        }
+        Relationships: []
+      }
       player_tournament_record: {
         Row: {
           legs_lost: number | null
@@ -566,6 +614,10 @@ export type Database = {
           p_seq: number
           p_starter: number
         }
+        Returns: undefined
+      }
+      remove_beer: {
+        Args: { p_player: string; p_tournament: string }
         Returns: undefined
       }
       redraw_groups: {

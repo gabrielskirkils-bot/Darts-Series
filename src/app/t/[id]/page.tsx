@@ -6,9 +6,12 @@ import { StatusBadge } from "@/components/status-badge";
 import { alertError, btnSecondary } from "@/components/ui";
 import { copy, formatSummary } from "@/lib/copy";
 import { roundNameFromEnd } from "@/lib/domain/bracket";
+import { beerPodium, beersByPlayer, type BeerCount } from "@/lib/domain/highlights";
 import { statsTable } from "@/lib/domain/ranking";
 import { finishBlocker, tournamentOverview } from "@/lib/domain/tournament";
 import { getViewer } from "@/lib/supabase/auth";
+import { fetchBeerCounts } from "@/lib/supabase/beers";
+import { createClient } from "@/lib/supabase/server";
 import { getAllTimeRanks } from "@/lib/supabase/ranking";
 import { getTournament, getTournamentName } from "@/lib/supabase/tournaments";
 import { formatDate } from "@/lib/time";
@@ -41,11 +44,16 @@ async function TournamentContent({ params }: { params: PageProps<"/t/[id]">["par
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
 
-  const data = await Promise.all([getTournament(id), getViewer(), getAllTimeRanks().catch((): Record<string, number> => ({}))]).catch(
-    () => null,
-  );
+  const data = await Promise.all([
+    getTournament(id),
+    getViewer(),
+    getAllTimeRanks().catch((): Record<string, number> => ({})),
+    createClient()
+      .then((db) => fetchBeerCounts(db, [id]))
+      .catch((): BeerCount[] => []),
+  ]).catch(() => null);
   if (!data) return <p className={alertError}>{copy.common.loadError}</p>;
-  const [t, viewer, ranks] = data;
+  const [t, viewer, ranks, beers] = data;
   if (!t) notFound();
   const canEdit = viewer?.isOrganizer ?? false;
 
@@ -126,6 +134,7 @@ async function TournamentContent({ params }: { params: PageProps<"/t/[id]">["par
         ranks={ranks}
         canEdit={canEdit}
         stats={statsTable(t.stats)}
+        beers={beerPodium(beersByPlayer(beers, id))}
         results={t.results}
         eloChanges={t.eloChanges}
       />

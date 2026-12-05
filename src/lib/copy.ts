@@ -259,6 +259,21 @@ export const copy = {
     } satisfies Record<SettingsError, string>,
   },
 
+  beers: {
+    label: "Beers today",
+    add: (name: string, count: number) => `Add a beer for ${name} (${count} so far)`,
+    remove: (name: string) => `Remove a beer for ${name}`,
+    saveError: "The beer count wasn't saved. Try again.",
+    title: "Beer tracker",
+    topDrinkers: "Today's top drinkers",
+    count: (n: number) => `${n} 🍺`,
+    toggle: "Beer tracker",
+    toggleHint:
+      "Shows a 🍺 counter for this player on the scoreboard. Their beer count is public: on the Stats tab and the TV. It never counts for points, Elo or stats.",
+    on: "On",
+    off: "Off",
+  },
+
   scoring: {
     impossibleScore: "Impossible score",
     cantCheckout: (remaining: number) => `Can't check out from ${remaining}`,
@@ -323,6 +338,7 @@ export const copy = {
       t180: "Most 180s",
       t26: "Most 26s",
       t41: "Most 41s",
+      beers: "Most beers 🍺",
     },
     nobodyYet: "Nobody yet",
     season: {
@@ -339,6 +355,7 @@ export const copy = {
       podiums: "Most podiums",
       t26: "Mr 26",
       t41: "Mr 41",
+      beerChampion: "Beer champion 🍺",
     },
     upNext: "Up next",
     upNextBlocked: "after their current match",

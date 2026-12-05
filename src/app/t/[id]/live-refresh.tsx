@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 /** Hidden for at least this long before becoming visible again → refresh (may have missed events). */
 const MISSED_AFTER_MS = 15_000;
 
-/** Re-renders the page from the server when this tournament's matches or status change. */
+/** Re-renders the page from the server when this tournament's matches, status or beers change. */
 export function LiveRefresh({ tournamentId }: { tournamentId: string }) {
   const router = useRouter();
 
@@ -29,6 +29,11 @@ export function LiveRefresh({ tournamentId }: { tournamentId: string }) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "tournaments", filter: `id=eq.${tournamentId}` },
+        schedule,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "beers", filter: `tournament_id=eq.${tournamentId}` },
         schedule,
       )
       // Changes made between the server render and (re)connecting would otherwise be missed.
