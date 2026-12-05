@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildVisit,
   lastVisit,
+  matchDurationMs,
+  legSheets,
   legHistory,
   manualResultWinner,
   matchState,
@@ -218,5 +220,70 @@ describe("buildVisit", () => {
 
   it("rejects invalid totals", () => {
     expect(() => buildVisit(matchState(setup, []), { score: 179 })).toThrow();
+  });
+});
+
+describe("matchDurationMs", () => {
+  const now = Date.parse("2026-12-05T20:00:00Z");
+
+  it("measures a finished match from start to finish", () => {
+    const m = { startedAt: "2026-12-05T19:00:00Z", finishedAt: "2026-12-05T19:12:30Z" };
+    expect(matchDurationMs(m, now)).toBe(12.5 * 60_000);
+  });
+
+  it("measures a live match up to now", () => {
+    expect(matchDurationMs({ startedAt: "2026-12-05T19:55:00Z", finishedAt: null }, now)).toBe(5 * 60_000);
+  });
+
+  it("is unknown for manual results, unstarted matches and clocks that went backwards", () => {
+    expect(matchDurationMs({ startedAt: "2026-12-05T19:00:00Z", isManual: true }, now)).toBeNull();
+    expect(matchDurationMs({ startedAt: null, finishedAt: "2026-12-05T19:00:00Z" }, now)).toBeNull();
+    expect(matchDurationMs({ startedAt: "2026-12-05T21:00:00Z" }, now)).toBeNull();
+    expect(matchDurationMs({ startedAt: "not a date" }, now)).toBeNull();
+  });
+});
+
+describe("legSheets", () => {
+  const v = (legNo: number, seq: number, player: 0 | 1, score: number, extra: Partial<Visit> = {}): Visit => ({
+    legNo,
+    seq,
+    player,
+    score,
+    darts: 3,
+    dartsAtDouble: 0,
+    bust: false,
+    isCheckout: false,
+    ...extra,
+  });
+
+  it("pairs visits into rounds, tracks what's left, busts and the checkout", () => {
+    const setup = { startScore: 101, bestOf: 3, firstStarter: 1 as const };
+    const visits = [
+      v(1, 1, 1, 60),
+      v(1, 2, 0, 45),
+      v(1, 3, 1, 60, { bust: true }),
+      v(1, 4, 0, 56, { isCheckout: true, darts: 2, dartsAtDouble: 1 }),
+      v(2, 1, 0, 100),
+    ];
+    const [leg1, leg2] = legSheets(setup, visits);
+    expect(leg1!.starter).toBe(1);
+    expect(leg1!.winner).toBe(0);
+    expect(leg1!.checkout).toBe(56);
+    expect(leg1!.darts).toEqual([5, 6]);
+    expect(leg1!.rounds.map(([a, b]) => [a?.remainingAfter ?? null, b?.remainingAfter ?? null])).toEqual([
+      [56, 41],
+      [0, 41], // the bust leaves 41
+    ]);
+    // Leg 2 is started by player 0 and still running.
+    expect(leg2!.starter).toBe(0);
+    expect(leg2!.winner).toBeNull();
+    expect(leg2!.checkout).toBeNull();
+    expect(leg2!.rounds).toHaveLength(1);
+    expect(leg2!.rounds[0]![1]).toBeNull();
+  });
+
+  it("leaves out legs without visits (no empty next leg, nothing for manual results)", () => {
+    const setup = { startScore: 501, bestOf: 1, firstStarter: 0 as const };
+    expect(legSheets(setup, [])).toEqual([]);
   });
 });

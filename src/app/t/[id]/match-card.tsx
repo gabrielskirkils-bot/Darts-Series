@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { alertError, btnGhost, btnPrimary, btnSecondary } from "@/components/ui";
-import { copy } from "@/lib/copy";
+import { copy, withRank } from "@/lib/copy";
 import { manualResultWinner } from "@/lib/domain/match";
 import { legsToWin } from "@/lib/domain/rules";
 import { canEnterResult, type MatchRow, type TournamentStatus } from "@/lib/domain/tournament";
@@ -13,6 +14,7 @@ export function MatchCard({
   match,
   label,
   names,
+  ranks = {},
   status,
   tournamentId,
   canEdit,
@@ -21,6 +23,7 @@ export function MatchCard({
   match: MatchRow;
   label: string | null;
   names: Record<string, string>;
+  ranks?: Record<string, number>;
   status: TournamentStatus;
   tournamentId: string;
   canEdit: boolean;
@@ -51,18 +54,36 @@ export function MatchCard({
           </span>
         </div>
       )}
-      <PlayerLine
-        name={playerName(match.p1, match, names)}
-        legs={match.legsP1}
-        showLegs={showLegs}
-        winner={done && !match.isBye && match.winnerId !== null && match.winnerId === match.p1}
-      />
-      <PlayerLine
-        name={playerName(match.p2, match, names)}
-        legs={match.legsP2}
-        showLegs={showLegs}
-        winner={done && !match.isBye && match.winnerId !== null && match.winnerId === match.p2}
-      />
+      {(() => {
+        const lines = (
+          <>
+            <PlayerLine
+              name={playerName(match.p1, match, names, ranks)}
+              legs={match.legsP1}
+              showLegs={showLegs}
+              winner={done && !match.isBye && match.winnerId !== null && match.winnerId === match.p1}
+            />
+            <PlayerLine
+              name={playerName(match.p2, match, names, ranks)}
+              legs={match.legsP2}
+              showLegs={showLegs}
+              winner={done && !match.isBye && match.winnerId !== null && match.winnerId === match.p2}
+            />
+          </>
+        );
+        // Played and live matches open their visit-by-visit details.
+        return showLegs && match.p1 && match.p2 ? (
+          <Link
+            href={`/t/${tournamentId}/m/${match.id}`}
+            className="-mx-1 block rounded-md px-1 hover:bg-surface-2 focus-visible:bg-surface-2"
+          >
+            {lines}
+            <span className="sr-only">{copy.matchDetail.details}</span>
+          </Link>
+        ) : (
+          lines
+        );
+      })()}
 
       {editable &&
         (editing ? (
@@ -81,8 +102,13 @@ export function MatchCard({
   );
 }
 
-function playerName(id: string | null, match: MatchRow, names: Record<string, string>): string {
-  if (id) return names[id] ?? copy.tournament.unknownPlayer;
+function playerName(
+  id: string | null,
+  match: MatchRow,
+  names: Record<string, string>,
+  ranks: Record<string, number>,
+): string {
+  if (id) return withRank(names[id] ?? copy.tournament.unknownPlayer, ranks[id]);
   return match.isBye ? copy.tournament.bye : copy.tournament.tbd;
 }
 

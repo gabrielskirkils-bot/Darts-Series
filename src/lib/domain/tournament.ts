@@ -198,6 +198,8 @@ export type MatchRow = {
   bestOf: number;
   startScore: number;
   board: number | null;
+  /** ISO timestamp, set when the match starts on a board. */
+  startedAt?: string | null;
   /** ISO timestamp, set once the match is done. */
   finishedAt?: string | null;
 };

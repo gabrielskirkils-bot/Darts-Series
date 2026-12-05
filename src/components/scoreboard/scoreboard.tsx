@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { abandonMatch, confirmMatch } from "@/app/t/[id]/board/actions";
 import { alertError, btnDanger, btnSecondary } from "@/components/ui";
 import { copy, formatAverage } from "@/lib/copy";
+import { MatchClock } from "@/components/match-clock";
 import { suggestCheckout } from "@/lib/domain/checkout";
 import {
   buildVisit,
@@ -37,6 +38,7 @@ export function Scoreboard({
   bestOf,
   askDoubles,
   initial,
+  startedAt,
 }: {
   tournamentId: string;
   matchId: string;
@@ -46,6 +48,7 @@ export function Scoreboard({
   bestOf: number;
   askDoubles: boolean;
   initial: MatchVisits;
+  startedAt: string | null;
 }) {
   const setup: MatchSetup = useMemo(
     () => ({ startScore, bestOf, firstStarter: initial.firstStarter }),
@@ -207,8 +210,11 @@ export function Scoreboard({
 
   return (
     <div ref={top} className="scroll-mt-2 space-y-3">
-      <p className="text-sm text-muted">
-        {label} · {copy.scoring.legInfo(state.currentLeg.legNo, bestOf, startScore)}
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-muted">
+        <span>
+          {label} · {copy.scoring.legInfo(state.currentLeg.legNo, bestOf, startScore)}
+        </span>
+        <MatchClock startedAt={startedAt} className="font-semibold text-ink" />
       </p>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">

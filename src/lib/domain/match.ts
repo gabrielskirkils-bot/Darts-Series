@@ -260,3 +260,62 @@ export function lastVisit(visits: readonly Visit[]): Visit | null {
   }
   return last;
 }
+
+/**
+ * Match length in ms: from the start to `finishedAt` for a finished match, or to `nowMs`
+ * while it's live. Null when unknown (manual results, never started, bad timestamps).
+ */
+export function matchDurationMs(
+  m: { startedAt?: string | null; finishedAt?: string | null; isManual?: boolean },
+  nowMs: number,
+): number | null {
+  if (m.isManual || !m.startedAt) return null;
+  const start = Date.parse(m.startedAt);
+  const end = m.finishedAt ? Date.parse(m.finishedAt) : nowMs;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+  return end - start;
+}
+
+// ---------------------------------------------------------------
+// Match details: a leg-by-leg scoresheet
+// ---------------------------------------------------------------
+
+/** One line of a scoresheet: each player's visit in that round (null if not thrown). */
+export type SheetRound = [HistoryRow | null, HistoryRow | null];
+
+export type LegSheet = {
+  legNo: number;
+  starter: Side;
+  winner: Side | null;
+  rounds: SheetRound[];
+  /** Darts thrown in the leg per player. */
+  darts: [number, number];
+  /** Score finished on, if the leg was won. */
+  checkout: number | null;
+};
+
+/**
+ * Every leg with at least one visit, as rounds of [p1 visit, p2 visit] with the score left
+ * after each visit. A round starts whenever a player would throw a second time in it.
+ */
+export function legSheets(setup: MatchSetup, visits: readonly Visit[]): LegSheet[] {
+  const state = matchState(setup, visits);
+  return state.legs
+    .filter((leg) => leg.visits.length > 0)
+    .map((leg) => {
+      const left: [number, number] = [setup.startScore, setup.startScore];
+      const darts: [number, number] = [0, 0];
+      const rounds: SheetRound[] = [];
+      let checkout: number | null = null;
+      for (const v of leg.visits) {
+        if (!v.bust) left[v.player] -= v.score;
+        darts[v.player] += v.darts;
+        if (v.isCheckout) checkout = v.score;
+        const row: HistoryRow = { ...v, remainingAfter: left[v.player] };
+        const current = rounds.at(-1);
+        if (current && current[v.player] === null) current[v.player] = row;
+        else rounds.push(v.player === 0 ? [row, null] : [null, row]);
+      }
+      return { legNo: leg.legNo, starter: leg.starter, winner: leg.winner, rounds, darts, checkout };
+    });
+}

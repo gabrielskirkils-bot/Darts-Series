@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   playerProfile,
   rankingView,
+  rankPositions,
   rankingYears,
   statsTable,
   tournamentEloChange,
@@ -180,5 +181,18 @@ describe("playerProfile (SPEC 4.2)", () => {
     expect(p.tiles.bestFinish).toBeNull();
     expect(p.eloSeries).toEqual([]);
     expect(p.history).toEqual([]);
+  });
+});
+
+describe("rankPositions", () => {
+  it("maps each player to their position, sharing positions on ties", () => {
+    expect(
+      rankPositions([
+        { playerId: "a", position: 1 },
+        { playerId: "b", position: 2 },
+        { playerId: "c", position: 2 },
+      ]),
+    ).toEqual({ a: 1, b: 2, c: 2 });
+    expect(rankPositions([])).toEqual({});
   });
 });

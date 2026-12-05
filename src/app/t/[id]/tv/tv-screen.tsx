@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useMatchSync } from "@/components/scoreboard/use-match-sync";
 import { Crest } from "@/components/crest";
+import { MatchClock } from "@/components/match-clock";
 import { StatusBadge } from "@/components/status-badge";
 import { copy, formatAverage, roundLabel } from "@/lib/copy";
 import { roundName } from "@/lib/domain/bracket";
@@ -22,6 +23,7 @@ export type TvBoard = {
     startScore: number;
     bestOf: number;
     initial: MatchVisits;
+    startedAt: string | null;
   } | null;
   next: { label: string; players: [string, string] } | null;
 };
@@ -203,7 +205,10 @@ function LiveBoard({ board, live, count }: { board: number; live: NonNullable<Tv
     <article className="flex min-h-0 flex-col rounded-[1vw] border border-line bg-surface p-[1vw]">
       <div className="flex items-baseline justify-between text-[1.2vw] text-muted">
         <span className="font-semibold tracking-wide uppercase">{copy.tv.board(board)}</span>
-        <span>{live.label}</span>
+        <span className="flex items-baseline gap-[1vw]">
+          <MatchClock startedAt={live.startedAt} />
+          <span>{live.label}</span>
+        </span>
       </div>
       <div className="grid min-h-0 flex-1 grid-rows-2 gap-[0.6vh]">
         {([0, 1] as const).map((side) => {

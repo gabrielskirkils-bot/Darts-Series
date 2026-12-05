@@ -362,3 +362,8 @@ export function playerProfile(data: ProfileData, period: Period): PlayerProfile 
     headToHead: h2h,
   };
 }
+
+/** Player id → ranking position (e.g. from the all-time view), for "Name (#3)" in matches. */
+export function rankPositions(rows: readonly { playerId: string; position: number }[]): Record<string, number> {
+  return Object.fromEntries(rows.map((r) => [r.playerId, r.position]));
+}

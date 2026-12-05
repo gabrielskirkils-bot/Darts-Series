@@ -266,14 +266,15 @@ function Recent({ profile, name }: { profile: PlayerProfile; name: (id: string) 
                     {m.isManual && ` · ${copy.profile.manual}`}
                   </p>
                 </div>
-                <span
-                  className={`num shrink-0 rounded-md px-2 py-0.5 text-lg font-bold ${
+                <Link
+                  href={`/t/${m.tournament.id}/m/${m.id}`}
+                  className={`num inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-lg font-bold hover:ring-1 hover:ring-current ${
                     m.won ? "bg-win/20 text-win" : "bg-brand-red/15 text-alert"
                   }`}
-                  aria-label={`${m.won ? copy.profile.won : copy.profile.lost} ${mine}–${theirs}`}
+                  aria-label={`${m.won ? copy.profile.won : copy.profile.lost} ${mine}–${theirs} · ${copy.matchDetail.details}`}
                 >
                   {mine}–{theirs}
-                </span>
+                </Link>
               </li>
             );
           })}

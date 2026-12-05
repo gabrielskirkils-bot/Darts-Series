@@ -16,6 +16,8 @@ type Shared = {
   tournamentId: string;
   status: TournamentStatus;
   names: Record<string, string>;
+  /** All-time ranking position per player, shown as "Name (#3)" in matches. */
+  ranks: Record<string, number>;
   canEdit: boolean;
 };
 
@@ -28,6 +30,7 @@ export function TournamentTabs({
   status,
   overview,
   names,
+  ranks,
   canEdit,
   stats,
   results,
@@ -50,7 +53,7 @@ export function TournamentTabs({
     status === "done" ? "results" : status === "groups" ? tabs[0]! : format === "rr" ? "groups" : "bracket",
   );
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const shared: Shared = { tournamentId, status, names, canEdit };
+  const shared: Shared = { tournamentId, status, names, ranks, canEdit };
 
   function onKey(e: KeyboardEvent) {
     const i = tabs.indexOf(tab);

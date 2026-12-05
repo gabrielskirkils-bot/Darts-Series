@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { copy, matchLabel } from "@/lib/copy";
+import { copy, matchLabel, withRank } from "@/lib/copy";
 import { boardAssignments } from "@/lib/domain/queue";
-import { rankingView, statsTable } from "@/lib/domain/ranking";
+import { rankingView, rankPositions, statsTable } from "@/lib/domain/ranking";
 import { latestResults, tournamentOverview } from "@/lib/domain/tournament";
 import { getRankingData } from "@/lib/supabase/ranking";
 import { createClient } from "@/lib/supabase/server";
@@ -43,6 +43,9 @@ async function TvContent({ params }: { params: PageProps<"/t/[id]/tv">["params"]
   if (!t) notFound();
 
   const names = Object.fromEntries(t.entrants.map((e) => [e.playerId, e.name]));
+  const ranks = rankPositions(rankingView(ranking, { kind: "all" }).rows);
+  /** Name with all-time rank for players in matches: "Helmuts (#1)". */
+  const ranked = (playerId: string | null) => (playerId ? withRank(names[playerId] ?? "", ranks[playerId]) : "");
   const overview = tournamentOverview(t);
   const rounds = overview.rounds;
   const db = await createClient();
@@ -56,10 +59,11 @@ async function TvContent({ params }: { params: PageProps<"/t/[id]/tv">["params"]
           live: {
             id: live.id,
             label: matchLabel(live, rounds),
-            players: [names[live.p1!] ?? "", names[live.p2!] ?? ""] as [string, string],
+            players: [ranked(live.p1), ranked(live.p2)] as [string, string],
             startScore: live.startScore,
             bestOf: live.bestOf,
             initial,
+            startedAt: live.startedAt ?? null,
           },
           next: null,
         };
@@ -68,7 +72,7 @@ async function TvContent({ params }: { params: PageProps<"/t/[id]/tv">["params"]
         board,
         live: null,
         next: next
-          ? { label: matchLabel(next, rounds), players: [names[next.p1!] ?? "", names[next.p2!] ?? ""] as [string, string] }
+          ? { label: matchLabel(next, rounds), players: [ranked(next.p1), ranked(next.p2)] as [string, string] }
           : null,
       };
     }),

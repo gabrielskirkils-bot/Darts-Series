@@ -9,6 +9,7 @@ import { roundNameFromEnd } from "@/lib/domain/bracket";
 import { statsTable } from "@/lib/domain/ranking";
 import { finishBlocker, tournamentOverview } from "@/lib/domain/tournament";
 import { getViewer } from "@/lib/supabase/auth";
+import { getAllTimeRanks } from "@/lib/supabase/ranking";
 import { getTournament, getTournamentName } from "@/lib/supabase/tournaments";
 import { formatDate } from "@/lib/time";
 import { LiveRefresh } from "./live-refresh";
@@ -40,9 +41,11 @@ async function TournamentContent({ params }: { params: PageProps<"/t/[id]">["par
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
 
-  const data = await Promise.all([getTournament(id), getViewer()]).catch(() => null);
+  const data = await Promise.all([getTournament(id), getViewer(), getAllTimeRanks().catch((): Record<string, number> => ({}))]).catch(
+    () => null,
+  );
   if (!data) return <p className={alertError}>{copy.common.loadError}</p>;
-  const [t, viewer] = data;
+  const [t, viewer, ranks] = data;
   if (!t) notFound();
   const canEdit = viewer?.isOrganizer ?? false;
 
@@ -120,6 +123,7 @@ async function TournamentContent({ params }: { params: PageProps<"/t/[id]">["par
         status={t.status}
         overview={overview}
         names={names}
+        ranks={ranks}
         canEdit={canEdit}
         stats={statsTable(t.stats)}
         results={t.results}

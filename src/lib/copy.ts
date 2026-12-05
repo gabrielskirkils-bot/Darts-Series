@@ -20,6 +20,7 @@ export const copy = {
   fullName: "SAL · Superamatieru Līga",
   tagline: "Darts league: ranking, tournaments and live scores",
   crestAlt: "SAL Superamatieru Līga crest",
+  matchClock: (time: string) => `Match time ${time}`,
 
   nav: {
     ranking: "Ranking",
@@ -332,7 +333,13 @@ export const copy = {
     noneReady: "No match is ready right now. Matches appear here when both players are free.",
     allPlayed: "Every match has been played.",
     tournamentDone: "This tournament is finished.",
-    whoStarts: "Who throws first? (bull-up winner)",
+    startMethod: "Who throws first?",
+    methods: { bull: "Bull-up", coin: "Coin toss" },
+    whoStarts: "Who was closest to the bull?",
+    tossCoin: "Toss the coin",
+    tossing: "Tossing…",
+    wonToss: (name: string) => `${name} wins the toss`,
+    tossHint: "The winner usually throws first.",
     throwsFirst: (name: string) => `${name} throws first`,
     starting: "Starting…",
     errors: {
@@ -461,6 +468,29 @@ export const copy = {
     } satisfies Record<TournamentInputError, string>,
     invalidInput: "Some tournament details are invalid. Reload the page and try again.",
     playersChanged: "Some selected players were archived or removed. Reload the page and try again.",
+  },
+
+  matchDetail: {
+    back: (tournament: string) => `Back to ${tournament}`,
+    details: "Match details",
+    duration: "Match time",
+    format: "Format",
+    played: "Played",
+    summary: "Match stats",
+    stat: { average: "3-dart average", t180: "180s", highestCheckout: "Highest checkout", doubles: "Doubles hit" },
+    doubles: (hit: number, thrown: number) => (thrown ? `${hit} / ${thrown}` : "–"),
+    legs: "Legs",
+    leg: (n: number) => `Leg ${n}`,
+    legStarted: (name: string) => `${name} threw first`,
+    legWon: (name: string, darts: number, checkout: number | null) =>
+      `${name} won in ${darts} darts${checkout ? ` · checkout ${checkout}` : ""}`,
+    legOpen: "In play",
+    columns: { round: "#", scored: "Scored", left: "Left" },
+    bust: "bust",
+    checkout: "checkout",
+    manual: "This result was entered by hand, so there are no visit-by-visit scores.",
+    notStarted: "This match hasn't started yet.",
+    noVisits: "No visits recorded yet.",
   },
 
   tournament: {
@@ -658,4 +688,19 @@ export function formatPercent(p: number | null): string {
 /** Elo for display: whole number. */
 export function formatElo(elo: number): string {
   return Math.round(elo).toString();
+}
+
+/** Match length for display: "8:05", "1:02:09"; "–" when unknown. */
+export function formatDuration(ms: number | null): string {
+  if (ms === null) return "–";
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/** A player's name with their all-time rank, e.g. "Helmuts (#1)"; unranked players get no suffix. */
+export function withRank(name: string, rank: number | undefined): string {
+  return rank ? `${name} (#${rank})` : name;
 }

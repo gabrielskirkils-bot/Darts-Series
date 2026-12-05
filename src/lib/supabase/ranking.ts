@@ -1,12 +1,14 @@
 import "server-only";
 import { computeElo, type EloMatch, type EloPlacement, type EloSettings } from "@/lib/domain/elo";
 import type { ResultEntry } from "@/lib/domain/points";
-import type {
-  EloRow,
-  FinishedTournament,
-  ProfileMatch,
-  RankingData,
-  TournamentStat,
+import {
+  rankingView,
+  rankPositions,
+  type EloRow,
+  type FinishedTournament,
+  type ProfileMatch,
+  type RankingData,
+  type TournamentStat,
 } from "@/lib/domain/ranking";
 import type { StatTotals } from "@/lib/domain/stats";
 import type { MatchStage } from "@/lib/domain/tournament";
@@ -231,4 +233,10 @@ export async function getPlayerMatches(playerId: string): Promise<ProfileMatch[]
       groupIndex: m.group_index,
       round: m.round,
     }));
+}
+
+/** All-time ranking positions by player id, for "Name (#3)" next to players in matches. */
+export async function getAllTimeRanks(): Promise<Record<string, number>> {
+  const data = await getRankingData();
+  return rankPositions(rankingView(data, { kind: "all" }).rows);
 }

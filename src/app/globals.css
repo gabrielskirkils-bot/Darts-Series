@@ -105,3 +105,17 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Board screen coin toss: the coin flips while the result is drawn. */
+@keyframes coin-spin {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(1080deg);
+  }
+}
+
+.coin-spin {
+  animation: coin-spin 0.9s ease-out;
+}

@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Scoreboard } from "@/components/scoreboard/scoreboard";
 import { alertError, alertWarn, btnPrimary } from "@/components/ui";
-import { copy, matchLabel } from "@/lib/copy";
+import { copy, matchLabel, withRank } from "@/lib/copy";
 import { busyPlayers, isPlayable, liveOnBoard, nextMatch, waitingMatches } from "@/lib/domain/queue";
 import { getViewer } from "@/lib/supabase/auth";
 import { getSettings } from "@/lib/supabase/queries";
+import { getAllTimeRanks } from "@/lib/supabase/ranking";
 import { createClient } from "@/lib/supabase/server";
 import { getTournament, getTournamentName } from "@/lib/supabase/tournaments";
 import { fetchMatchVisits } from "@/lib/supabase/visits";
@@ -49,12 +50,17 @@ async function BoardContent({ params }: { params: PageProps<"/t/[id]/board/[n]">
     );
   }
 
-  const data = await Promise.all([getTournament(id), getSettings()]).catch(() => null);
+  const data = await Promise.all([getTournament(id), getSettings(), getAllTimeRanks().catch((): Record<string, number> => ({}))]).catch(
+    () => null,
+  );
   if (!data) return <p className={alertError}>{copy.common.loadError}</p>;
-  const [t, settings] = data;
+  const [t, settings, ranks] = data;
   if (!t || board < 1 || board > t.boards) notFound();
 
-  const names = Object.fromEntries(t.entrants.map((e) => [e.playerId, e.name]));
+  // Names in matches carry the all-time rank: "Helmuts (#1)".
+  const names: Record<string, string> = Object.fromEntries(
+    t.entrants.map((e) => [e.playerId, withRank(e.name, ranks[e.playerId])]),
+  );
   const rounds = t.ko?.rounds ?? 0;
   const live = liveOnBoard(t.matches, board);
 
@@ -97,6 +103,7 @@ async function BoardContent({ params }: { params: PageProps<"/t/[id]/board/[n]">
           bestOf={live.bestOf}
           askDoubles={settings.askDoubles}
           initial={visits}
+          startedAt={live.startedAt ?? null}
         />
       </div>
     );

@@ -103,11 +103,11 @@ Organizer presses "Start knockout" once all group matches are done.
 ### 4.6 Board queue
 - Board screen `/t/[id]/board/[n]`: if a match is live on this board → scoreboard. Otherwise a **"Next match"** card + other waiting matches with a "Play here" button.
 - Next match = pending match with both players, not a bye, whose players are not currently playing elsewhere, lowest `sort_order`.
-- Starting: choose who throws first → `status = live`, `board = n`.
+- Starting: choose who throws first, by **Bull-up** (tap the player closest to the bull) or **Coin toss** (the app flips a coin; the winner usually throws first, but either player can be picked) → `status = live`, `board = n`, `started_at = now()`.
 - Board number switchable in the header (1…boards).
 
 ### 4.7 Scoreboard (the core screen; must be very fast)
-**Layout:** two player panels (name, remaining score in VERY large numerals, legs won, match average, darts this leg, checkout suggestion), active player highlighted. Leg visit history. Number keypad.
+**Layout:** two player panels (name, remaining score in VERY large numerals, legs won, match average, darts this leg, checkout suggestion), active player highlighted. Leg visit history. Number keypad. A match clock (time since the match started) ticks in the header.
 - Tablet landscape: panels + history left, keypad right. Phone: stacked, panels side by side.
 - Quick buttons: 26, 41, 45, 60, 81, 85, 100, 140, 180.
 - Physical keyboard: digits, Enter, Backspace, Ctrl+Z.
@@ -122,7 +122,7 @@ Organizer presses "Start knockout" once all group matches are done.
 
 **Undo:** deletes the last visit; if a leg just ended, it reopens that leg.
 
-**Checkout suggestion** (remaining 2–170): find the route with the fewest darts. Segments: T1–T20, S1–S20, 25, Bull (50), D1–D20; the last dart must be a double (D1–D20 or Bull). Among equal dart counts pick the lowest "cost": double preference D20, D16, D8, D18, D12, D10, D4, D14, D6, D19…, Bull last; setup darts T20 < T19 < T18 < other T < big singles < 25 < Bull < D. Cache per remaining score. Examples: 170 = T20 T20 Bull, 100 = T20 D20, 40 = D20.
+**Checkout suggestion** (remaining 2–170): the *easiest* route for amateurs, not the shortest. Segments: T1–T20, S1–S20, 25, Bull (50), D1–D20; the last dart must be a double (D1–D20 or Bull). Compare routes by: (1) fewest hard darts — trebles, 25, Bull, or a double used before the last dart; (2) fewest darts; (3) easiest setup — singles < T20 < T19 < T18 < other trebles < 25 < Bull < doubles; (4) preferred double D20, D16, D8, D18, D12, D10, D4, D14, D6, D19…, Bull last. Setup darts are listed biggest first. Examples: 50 = S10 D20, 80 = S20 S20 D20, 90 = T20 D15, 100 = T20 D20, 141 = T20 T19 D12, 170 = T20 T20 Bull. The true minimum number of darts (used to validate "darts used" after a checkout) is computed separately.
 
 **Fallback entry** (no device available): the organizer can enter just the leg score on the tournament page (`is_manual = true`, no visit stats). Editing a finished knockout match swaps the winner in the next match only if that match hasn't started; otherwise show an error.
 
@@ -133,6 +133,14 @@ Organizer presses "Start knockout" once all group matches are done.
 - Links: each board screen, TV view.
 - Contextual action: "Start knockout" / "Finish tournament" / "Recalculate results" (after edits).
 - Tabs: **Groups** (tables + matches), **Bracket**, **Matches** (live / waiting / finished, with actions), **Stats** (per-player stats for the day + leaders), **Results** (places and points once finished).
+- In every match (cards, bracket, board screen, scoreboard, TV boards) a player's name carries their **all-time ranking position**: "Helmuts (#1)". Unranked players have no suffix. Tables, stats and results show plain names.
+- Tapping a played or live match opens its **match details**.
+
+### 4.8a Match details `/t/[id]/m/[matchId]` (public)
+- Header: round, both players (with rank) and the leg score, format, date, match time (finished: start → confirm; live: ticking).
+- Match stats per player: 3-dart average, 180s, highest checkout, doubles hit / thrown.
+- Every leg as a scoresheet: rounds of [player 1 visit, player 2 visit] with "scored" and "left"; busts struck through, checkouts highlighted; who threw first and who won in how many darts.
+- Manual results show a note instead (no visits). Reachable from match cards and from the scores in a player's recent matches.
 - Delete tournament (with confirmation).
 
 ### 4.9 Finishing, places, points
@@ -173,7 +181,7 @@ On finish, `tournament_results` stores place and points (frozen, so later table 
 
 ### 4.13 TV view `/t/[id]/tv`
 - Full screen 16:9, large type (vw units), dark.
-- Left: each board — the match with both players, remaining scores, legs, who's throwing, last visit, average; if the board is free, "Next: A vs B".
+- Left: each board — the match with both players, remaining scores, legs, who's throwing, last visit, average, match clock; if the board is free, "Next: A vs B".
 - Right rotates every 12 s (with a progress bar): group tables → bracket → today's leaders (average, 180s, checkout, best leg) → overall ranking top 10.
 - Bottom: latest results.
 - Updates via Supabase Realtime, no reload. `prefers-reduced-motion` → no animation.
@@ -199,6 +207,7 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 | `/players`, `/players/[id]` | Players, profile | public (edit — organizer) |
 | `/tournaments`, `/tournaments/new` | List, wizard | list public, wizard organizer |
 | `/t/[id]` | Tournament | public (actions — organizer) |
+| `/t/[id]/m/[matchId]` | Match details | public |
 | `/t/[id]/board/[n]` | Board screen | organizer |
 | `/t/[id]/tv` | TV | public |
 | `/settings` | Settings | organizer |
