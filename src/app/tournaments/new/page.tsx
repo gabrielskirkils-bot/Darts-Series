@@ -7,12 +7,14 @@ import { sortPlayers } from "@/lib/domain/players";
 import { getViewer } from "@/lib/supabase/auth";
 import { getSettings, listPlayers } from "@/lib/supabase/queries";
 import { countTournaments } from "@/lib/supabase/tournaments";
-import { dateInZone } from "@/lib/time";
+import { utcToZoned } from "@/lib/domain/events";
+import { getEvent, listRegistrations } from "@/lib/supabase/events";
+import { APP_TIME_ZONE, dateInZone } from "@/lib/time";
 import { TournamentWizard } from "./wizard";
 
 export const metadata: Metadata = { title: copy.wizard.title };
 
-export default function NewTournamentPage() {
+export default function NewTournamentPage({ searchParams }: PageProps<"/tournaments/new">) {
   return (
     <div className="space-y-5">
       <Link href="/tournaments" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
@@ -20,13 +22,13 @@ export default function NewTournamentPage() {
       </Link>
       <h1 className="font-display text-4xl font-bold tracking-wide uppercase">{copy.wizard.title}</h1>
       <Suspense fallback={<p className="text-muted">{copy.common.loading}</p>}>
-        <WizardContent />
+        <WizardContent searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function WizardContent() {
+async function WizardContent({ searchParams }: { searchParams: PageProps<"/tournaments/new">["searchParams"] }) {
   const viewer = await getViewer();
   if (!viewer?.isOrganizer) {
     return (
@@ -41,9 +43,20 @@ async function WizardContent() {
     );
   }
 
-  const data = await Promise.all([listPlayers(), getSettings(), countTournaments()]).catch(() => null);
+  const { event: eventParam } = await searchParams;
+  const eventId = typeof eventParam === "string" && /^[0-9a-f-]{36}$/i.test(eventParam) ? eventParam : null;
+  const data = await Promise.all([
+    listPlayers(),
+    getSettings(),
+    countTournaments(),
+    eventId ? getEvent(eventId) : null,
+    eventId ? listRegistrations(eventId) : [],
+  ]).catch(() => null);
   if (!data) return <p className={alertError}>{copy.common.loadError}</p>;
-  const [players, settings, count] = data;
+  const [players, settings, count, event, registrations] = data;
+  const active = new Set(players.filter((p) => p.active).map((p) => p.id));
+  // An event that already has its tournament doesn't prefill a second one.
+  const fromEvent = event && !event.tournamentId ? event : null;
 
   return (
     <TournamentWizard
@@ -52,8 +65,10 @@ async function WizardContent() {
         "name",
       )}
       defaults={{
-        name: copy.wizard.defaultName(count + 1),
-        date: dateInZone(new Date()),
+        name: fromEvent?.name ?? copy.wizard.defaultName(count + 1),
+        date: fromEvent ? utcToZoned(fromEvent.startsAt, APP_TIME_ZONE).date : dateInZone(new Date()),
+        selected: fromEvent ? registrations.map((r) => r.playerId).filter((id) => active.has(id)) : [],
+        eventId: fromEvent?.id,
         formats: settings.fmt,
         boards: settings.boards,
       }}

@@ -52,8 +52,11 @@ function rpcFailure(error: PostgrestError): TournamentActionState {
   return { ok: false, message: copy.common.genericError };
 }
 
-/** Wizard submit: draws on the server (current Elo, server randomness) and creates atomically. */
-export async function createTournament(raw: unknown): Promise<TournamentActionState> {
+/**
+ * Wizard submit: draws on the server (current Elo, server randomness) and creates atomically.
+ * `eventId`: the event whose sign-up list it came from.
+ */
+export async function createTournament(raw: unknown, eventId?: string): Promise<TournamentActionState> {
   let id: string;
   try {
     await requireOrganizer();
@@ -99,6 +102,10 @@ export async function createTournament(raw: unknown): Promise<TournamentActionSt
     });
     if (error) return rpcFailure(error);
     id = data;
+    if (eventId && UUID_RE.test(eventId)) {
+      // Links the event to its tournament (closes its sign-up). Not critical if it fails.
+      await supabase.from("events").update({ tournament_id: id }).eq("id", eventId).is("tournament_id", null);
+    }
   } catch (error) {
     return failure(error);
   }

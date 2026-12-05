@@ -50,6 +50,92 @@ export type Database = {
           },
         ]
       }
+      events: {
+        Row: {
+          created_at: string
+          ends_at: string | null
+          id: string
+          name: string
+          notes: string | null
+          place: string | null
+          registration_open: boolean
+          starts_at: string
+          tournament_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          place?: string | null
+          registration_open?: boolean
+          starts_at: string
+          tournament_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          place?: string | null
+          registration_open?: boolean
+          starts_at?: string
+          tournament_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: true
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      registrations: {
+        Row: {
+          created_at: string
+          event_id: string
+          paid: boolean
+          payment: string
+          player_id: string
+          plus_one: boolean
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          paid?: boolean
+          payment: string
+          player_id: string
+          plus_one?: boolean
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          paid?: boolean
+          payment?: string
+          player_id?: string
+          plus_one?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registrations_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       elo_history: {
         Row: {
           match_id: string
@@ -668,6 +754,15 @@ export type Database = {
         Args: { p_player: string; p_tournament: string }
         Returns: undefined
       }
+      event_entrants: {
+        Args: { p_event: string }
+        Returns: { created_at: string; player_id: string; plus_one: boolean }[]
+      }
+      register_me: {
+        Args: { p_event: string; p_payment: string; p_plus_one: boolean }
+        Returns: undefined
+      }
+      unregister_me: { Args: { p_event: string }; Returns: undefined }
       redraw_groups: {
         Args: { p: Json; p_tournament: string }
         Returns: undefined

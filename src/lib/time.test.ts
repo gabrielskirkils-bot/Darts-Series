@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateInZone, formatDate, formatMinutes } from "./time";
+import { dateInZone, formatDate, formatDayDate, formatMinutes } from "./time";
 
 describe("dateInZone", () => {
   it("uses Riga's calendar date, not UTC", () => {
@@ -23,5 +23,12 @@ describe("formatMinutes", () => {
     expect(formatMinutes(60)).toBe("1 h");
     expect(formatMinutes(155.4)).toBe("2 h 35 min");
     expect(formatMinutes(-3)).toBe("0 min");
+  });
+});
+
+describe("formatDayDate", () => {
+  it("adds the weekday", () => {
+    expect(formatDayDate("2027-01-15")).toBe("Fri 15 Jan 2027");
+    expect(formatDayDate("2026-12-06")).toBe("Sun 6 Dec 2026");
   });
 });

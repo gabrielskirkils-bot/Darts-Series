@@ -24,7 +24,15 @@ import { createTournament } from "../actions";
 
 type WizardPlayer = { id: string; name: string; nickname: string | null; elo: number };
 
-type Defaults = { name: string; date: string; formats: MatchFormats; boards: number };
+type Defaults = {
+  name: string;
+  date: string;
+  formats: MatchFormats;
+  boards: number;
+  /** Prefilled from an event's sign-up list (SPEC 4.16). */
+  selected?: string[];
+  eventId?: string;
+}
 
 const FORMATS: Format[] = ["groups_ko", "ko", "rr"];
 const sectionTitle = "font-display text-xl font-bold uppercase";
@@ -32,7 +40,7 @@ const sectionTitle = "font-display text-xl font-bold uppercase";
 export function TournamentWizard({ players, defaults }: { players: WizardPlayer[]; defaults: Defaults }) {
   const [name, setName] = useState(defaults.name);
   const [date, setDate] = useState(defaults.date);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(defaults.selected ?? []);
   const [manual, setManual] = useState<Structure | null>(null);
   const [seeding, setSeeding] = useState<Seeding>("elo");
   const [formats, setFormats] = useState<MatchFormats>(defaults.formats);
@@ -66,7 +74,7 @@ export function TournamentWizard({ players, defaults }: { players: WizardPlayer[
       boards,
     };
     startTransition(async () => {
-      const result = await createTournament(payload);
+      const result = await createTournament(payload, defaults.eventId);
       // On success the action redirects to the new tournament.
       if (result && !result.ok) setError(result.message);
     });

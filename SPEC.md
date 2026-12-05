@@ -212,6 +212,15 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 - Enforced in the database: link/edit/photo through `security definer` functions that check `auth.uid()`; storage and beer policies allow the organizer or the linked player only.
 - The header shows "Me" for every logged-in user (gold until linked) and "Settings" for organizers.
 
+### 4.16 Events and sign-up `/e/[id]`
+- **An organizer plans the next event** (`/e/new`, from "+ New event" on `/tournaments`): name, date, start time, optional end time (after midnight is allowed), place, notes. Times are entered and shown in Riga time and stored as UTC. Sign-up opens at once.
+- **Upcoming events** (not over yet; no end time = 5 h) are listed on `/tournaments`; the next one shows as a "Next event" banner on the home page.
+- **Event page (public):** date, time, place, notes, "Add to calendar" (an `.ics` file for Apple/Outlook with a 2-hour reminder, and a Google Calendar link; one entry for the day, not per match), and "Who's in": players and +1s in sign-up order. Payment details are never public.
+- **"I'm in":** a logged-in, linked player signs up themself, choosing **Cash or Card** and whether they bring a **+1** (a guest, not playing). They can change both or withdraw while sign-up is open, but not withdraw once marked as paid. Not logged in → "Log in to sign up"; logged in but not linked → pointer to "Me".
+- **Organizer:** totals (players, guests, cash, card, paid, to pay), the list with a **Paid** tick per player, change cash/card or +1, remove, add any active player (most have no account), close/open sign-up, edit, delete. Payment is only recorded, never processed.
+- **Create the draw:** opens the tournament wizard with the event's name, date and every signed-up active player already selected. Creating the tournament links it to the event, which closes sign-up and turns the page's button into "Open the tournament".
+- Enforced in the database: everyone reads events; organizers write events and registrations; a player's own row is readable by them; sign-up goes through `register_me` / `unregister_me` (`security definer`, check `auth.uid()`, open event, not paid); the public list comes from `event_entrants()` without payment fields.
+
 ## 5. Architecture
 
 - **Next.js App Router + TypeScript.** Public pages: server components reading Supabase (anon key); live parts (scoreboard, TV, tournament page) are client components with Realtime.
@@ -230,6 +239,8 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 | `/t/[id]` | Tournament | public (actions — organizer) |
 | `/t/[id]/m/[matchId]` | Match details | public |
 | `/me` | My profile: link request, own nickname/photo/beers | logged in |
+| `/e/[id]`, `/e/[id]/calendar` | Event: details, add to calendar (.ics), who's in, sign-up | public (sign up — linked player; list and paid — organizer) |
+| `/e/new`, `/e/[id]/edit` | Plan or edit an event | organizer |
 | `/t/[id]/board/[n]` | Board screen | organizer |
 | `/t/[id]/tv` | TV | public |
 | `/settings` | Settings | organizer |

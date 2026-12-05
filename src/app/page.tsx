@@ -9,11 +9,15 @@ import type { Movement } from "@/lib/domain/points";
 import { rankingView, rankingYears, type RankingView } from "@/lib/domain/ranking";
 import { getRankingData, type PlayerName } from "@/lib/supabase/ranking";
 import { formatDate } from "@/lib/time";
+import { NextEventBanner } from "./e/upcoming";
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <div className="space-y-6">
       <Hero />
+      <Suspense fallback={null}>
+        <NextEventBanner />
+      </Suspense>
       <Suspense fallback={<p className="text-muted">{copy.home.loading}</p>}>
         <Ranking searchParams={searchParams} />
       </Suspense>

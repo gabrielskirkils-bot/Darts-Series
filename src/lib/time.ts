@@ -26,3 +26,10 @@ export function formatMinutes(total: number): string {
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
+
+/** "Fri 15 Jan 2027" for an ISO date. */
+export function formatDayDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number) as [number, number, number];
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return `${days[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${formatDate(isoDate)}`;
+}

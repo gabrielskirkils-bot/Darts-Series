@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
-import { alertError, btnPrimary } from "@/components/ui";
+import { alertError, btnPrimary, btnSecondary } from "@/components/ui";
 import { copy } from "@/lib/copy";
 import { getViewer } from "@/lib/supabase/auth";
+import { UpcomingEventList } from "../e/upcoming";
 import { listTournaments } from "@/lib/supabase/tournaments";
 import { formatDate } from "@/lib/time";
 
@@ -30,10 +31,16 @@ async function TournamentList() {
   return (
     <div className="space-y-4">
       {canEdit && (
-        <Link href="/tournaments/new" className={btnPrimary}>
-          + {copy.tournaments.new}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/e/new" className={btnPrimary}>
+            + {copy.events.new}
+          </Link>
+          <Link href="/tournaments/new" className={btnSecondary}>
+            + {copy.tournaments.new}
+          </Link>
+        </div>
       )}
+      <UpcomingEventList canEdit={canEdit} />
       {tournaments.length === 0 ? (
         <p className="text-muted">{canEdit ? copy.tournaments.emptyOrganizer : copy.tournaments.empty}</p>
       ) : (
