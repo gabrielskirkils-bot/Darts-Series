@@ -214,6 +214,7 @@ export const copy = {
     noResults: "No results yet. Your numbers show up here after your first tournament.",
     linkTitle: "Link your player",
     linkIntro: "Link your account to your player to see your stats here.",
+    matchAverage: (avg: string) => `avg ${avg}`,
   },
 
   players: {
