@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { abandonMatch, confirmMatch } from "@/app/t/[id]/board/actions";
+import { abandonMatch, afterFirstLeg, confirmMatch } from "@/app/t/[id]/board/actions";
 import { alertError, btnDanger, btnSecondary } from "@/components/ui";
 import { copy, formatAverage } from "@/lib/copy";
 import { MatchClock } from "@/components/match-clock";
@@ -96,6 +96,8 @@ export function Scoreboard({
         p_starter: starter,
       }),
     );
+    // First leg won: the next match for this board gets its "You're up next" (SPEC 4.17).
+    if (visit.isCheckout && visit.legNo === 1) void afterFirstLeg(tournamentId, matchId).catch(() => {});
     setDialog(null);
     setEntry("");
     setMessage(null);

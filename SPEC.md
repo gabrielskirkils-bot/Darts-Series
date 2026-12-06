@@ -221,6 +221,16 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 - **Create the draw:** opens the tournament wizard with the event's name, date and every signed-up active player already selected. Creating the tournament links it to the event, which closes sign-up and turns the page's button into "Open the tournament".
 - Enforced in the database: everyone reads events; organizers write events and registrations; a player's own row is readable by them; sign-up goes through `register_me` / `unregister_me` (`security definer`, check `auth.uid()`, open event, not paid); the public list comes from `event_entrants()` without payment fields.
 
+### 4.17 App on the home screen and notifications
+- **Install:** the web app manifest and a service worker (`/sw.js`, no offline caching) let phones add SAL to the home screen. `/me` shows "Install the app" where the browser offers it (Android/desktop Chrome) and, on iPhone/iPad, how to use Share → Add to Home Screen.
+- **Turning notifications on** is per device, on `/me`, for logged-in users with a linked player (notifications are about their own matches). "Send a test" checks it end to end. iPhone/iPad need iOS 16.4+ and the app opened from the Home Screen; older devices rely on the TV "Up next" row.
+- **What is sent** (each at most once per player, remembered in `push_log`):
+  - **"You're on Board N"** to both players when an organizer starts their match on a board.
+  - **"You're up next on Board N"** when the first leg of a match is won: the match that board would play next (the board queue with the current match treated as finished) — its players get told. There is no exact time: matches run from a queue.
+  - **"Results are in"** with place and points to every entrant when the tournament is finished.
+  - **Day-before reminder** at about 18:00 Riga time to players signed up for an event starting the next day (Vercel schedule `event-reminders` → `/api/push/reminders`, protected by `CRON_SECRET`; the database keeps only its SHA-256).
+- Sending happens on the server after the change is saved (`after()`), never blocks scoring, and forgets devices the push service reports as gone. Without VAPID keys in the environment nothing is sent and `/me` says so.
+
 ## 5. Architecture
 
 - **Next.js App Router + TypeScript.** Public pages: server components reading Supabase (anon key); live parts (scoreboard, TV, tournament page) are client components with Realtime.
@@ -247,7 +257,7 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 | `/login` | Magic link | — |
 
 ## 7. Later (don't build now, don't block)
-Seasons (`seasons` table, `season_id` on tournaments, "best N results"), double elimination, Cricket, board PIN without a full account, PWA with offline queue, bonus points (180s, highest checkout), CSV export.
+Seasons (`seasons` table, `season_id` on tournaments, "best N results"), double elimination, Cricket, board PIN without a full account, offline queue, bonus points (180s, highest checkout), CSV export.
 
 ## 8. Acceptance criteria
 1. With 11 players the wizard suggests 3 groups (4, 4, 3), top 2, quarter-finals with 2 byes, and shows match count and duration.

@@ -1,10 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { copy } from "@/lib/copy";
 import { matchState } from "@/lib/domain/match";
 import { planConfirm } from "@/lib/domain/tournament";
+import { notifyMatchStarting, notifyUpNext } from "@/lib/notifications";
 import { NotOrganizerError, requireOrganizer } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getTournament, slotsJson } from "@/lib/supabase/tournaments";
@@ -37,6 +39,11 @@ export async function startMatch(matchId: string, board: number, first: 0 | 1): 
     const supabase = await createClient();
     const { error } = await supabase.rpc("start_match", { p_match: matchId, p_board: board, p_first: first });
     if (error) return rpcFailure(error);
+    after(async () => {
+      const { data } = await supabase.from("matches").select("tournament_id").eq("id", matchId).maybeSingle();
+      const t = data ? await getTournament(data.tournament_id) : null;
+      if (t) await notifyMatchStarting(supabase, t, matchId, board);
+    });
     refresh();
     return { ok: true, message: null };
   } catch (error) {
@@ -82,5 +89,23 @@ export async function abandonMatch(matchId: string): Promise<BoardActionState> {
     return { ok: true, message: null };
   } catch (error) {
     return failure(error);
+  }
+}
+
+/**
+ * Called by the scoreboard when the first leg of a match is won: tells the players of the
+ * match that board plays next that they're up (SPEC 4.17). Once per match; best effort.
+ */
+export async function afterFirstLeg(tournamentId: string, matchId: string): Promise<void> {
+  try {
+    await requireOrganizer();
+    if (!UUID_RE.test(tournamentId) || !UUID_RE.test(matchId)) return;
+    const supabase = await createClient();
+    after(async () => {
+      const t = await getTournament(tournamentId);
+      if (t) await notifyUpNext(supabase, t, matchId);
+    });
+  } catch {
+    // Notifications never block scoring.
   }
 }

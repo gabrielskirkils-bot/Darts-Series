@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "schedules": {
+    "event-reminders": {
+      "schedule": "0 18 * * *",
+      "timezone": "Europe/Riga",
+      "path": "/api/push/reminders",
+      "requestMethod": "GET"
+    }
+  }
 }

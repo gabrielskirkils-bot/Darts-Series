@@ -588,6 +588,40 @@ export const copy = {
     signUp: "Sign up",
   },
 
+  push: {
+    // Notifications
+    startingTitle: (board: number) => `You're on Board ${board}`,
+    startingBody: (opponent: string) => (opponent ? `Your match vs ${opponent} is starting.` : "Your match is starting."),
+    upNextTitle: (board: number) => `You're up next on Board ${board}`,
+    upNextBody: (opponent: string) =>
+      `${opponent ? `vs ${opponent}. ` : ""}The match before yours is under way. Get warmed up.`,
+    resultsTitle: (tournament: string) => `Results are in: ${tournament}`,
+    resultsBody: (place: number, points: number) => `You finished ${ordinal(place)} · +${points} points`,
+    reminderTitle: (event: string) => `Tomorrow: ${event}`,
+    reminderBody: (when: string, place: string | null) => (place ? `${when} · ${place}` : when) + ". See you there!",
+    testTitle: "Notifications are on",
+    testBody: "This is how SAL will tell you about your matches.",
+    // /me
+    title: "Notifications",
+    hint: "Get told when you're up next, when your match starts, when results are in, and the day before an event you signed up for.",
+    turnOn: "Turn on notifications",
+    turningOn: "Turning on…",
+    on: "On for this device.",
+    turnOff: "Turn off",
+    sendTest: "Send a test",
+    testSent: "Sent. It should arrive in a few seconds.",
+    testFailed: "Couldn't send. Turn notifications off and on again.",
+    denied: "Notifications are blocked for this site. Allow them in your browser or phone settings, then reload.",
+    unsupported: "This browser can't show notifications.",
+    notConfigured: "Notifications aren't set up on the server yet.",
+    iosInstall: "On iPhone and iPad, add SAL to your Home Screen first: tap Share, then “Add to Home Screen”. Open SAL from there and turn notifications on.",
+    linkFirst: "Link your player profile first. Notifications are about your own matches.",
+    saveFailed: "Couldn't turn notifications on. Try again.",
+    install: "Install the app",
+    installHint: "Put SAL on your home screen like an app.",
+    installed: "SAL is installed on this device.",
+  },
+
   wizard: {
     title: "New tournament",
     loginNeeded: "Creating tournaments is for organizers. Log in with an organizer account.",

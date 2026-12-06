@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { copy } from "@/lib/copy";
 import { NICKNAME_MAX } from "@/lib/domain/players";
+import { pushConfigured, sendPushes } from "@/lib/push";
 import { getViewer } from "@/lib/supabase/auth";
 import { PHOTO_BUCKET } from "@/lib/supabase/photos";
 import { createClient } from "@/lib/supabase/server";
@@ -66,4 +67,58 @@ export async function savePhoto(playerId: string, path: string | null): Promise<
   }
   refresh();
   return { ok: true, message: null };
+}
+
+// ---------------------------------------------------------------
+// Push notifications on this device (SPEC 4.17)
+// ---------------------------------------------------------------
+
+export type PushSubscriptionInput = { endpoint: string; keys: { p256dh: string; auth: string } };
+
+function isSubscription(v: unknown): v is PushSubscriptionInput {
+  const s = v as PushSubscriptionInput | null;
+  return (
+    typeof s?.endpoint === "string" &&
+    s.endpoint.startsWith("https://") &&
+    typeof s.keys?.p256dh === "string" &&
+    typeof s.keys?.auth === "string"
+  );
+}
+
+/** Saves this device's push subscription for the logged-in user. */
+export async function savePushSubscription(sub: unknown): Promise<AccountResult> {
+  if (!(await getViewer())) return fail(copy.account.loginNeeded);
+  if (!isSubscription(sub)) return fail(copy.push.saveFailed);
+  const db = await createClient();
+  const { error } = await db.rpc("save_push_subscription", {
+    p_endpoint: sub.endpoint,
+    p_p256dh: sub.keys.p256dh,
+    p_auth: sub.keys.auth,
+  });
+  return error ? fail(copy.push.saveFailed) : { ok: true, message: null };
+}
+
+/** Forgets this device (the browser has already unsubscribed). */
+export async function removePushSubscription(endpoint: string): Promise<AccountResult> {
+  const viewer = await getViewer();
+  if (!viewer) return fail(copy.account.loginNeeded);
+  const db = await createClient();
+  const { error } = await db.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("user_id", viewer.userId);
+  return error ? fail() : { ok: true, message: null };
+}
+
+/** A test notification to the user's own devices. */
+export async function sendTestPush(): Promise<AccountResult> {
+  const viewer = await getViewer();
+  if (!viewer) return fail(copy.account.loginNeeded);
+  if (!pushConfigured()) return fail(copy.push.notConfigured);
+  const db = await createClient();
+  const { data, error } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", viewer.userId);
+  if (error || !data.length) return fail(copy.push.testFailed);
+  const sent = await sendPushes(
+    db,
+    data.map((s) => ({ playerId: viewer.userId, ...s })),
+    () => ({ title: copy.push.testTitle, body: copy.push.testBody, url: "/me", tag: "test" }),
+  );
+  return sent > 0 ? { ok: true, message: copy.push.testSent } : fail(copy.push.testFailed);
 }

@@ -94,6 +94,30 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       registrations: {
         Row: {
           created_at: string
@@ -763,6 +787,19 @@ export type Database = {
         Returns: undefined
       }
       unregister_me: { Args: { p_event: string }; Returns: undefined }
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
+      }
+      forget_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }
+      claim_push: {
+        Args: { p_kind: string; p_players: string[]; p_ref: string }
+        Returns: { auth: string; endpoint: string; p256dh: string; player_id: string }[]
+      }
+      claim_event_reminders: {
+        Args: { p_from: string; p_to: string; p_token: string }
+        Returns: { auth: string; endpoint: string; event_id: string; p256dh: string; player_id: string }[]
+      }
       redraw_groups: {
         Args: { p: Json; p_tournament: string }
         Returns: undefined

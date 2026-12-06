@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { PhotoEditor } from "@/components/photo-editor";
+import { InstallApp, PushSettings } from "@/components/push-settings";
 import { BeerCounter } from "@/components/scoreboard/beer-bar";
 import { alertError, btnPrimary, card } from "@/components/ui";
 import { copy } from "@/lib/copy";
@@ -92,6 +93,15 @@ async function MeContent() {
           <BeerCounter tournamentId={open.id} playerId={player.id} name={player.name} initial={beers} />
         </section>
       )}
+
+      <section className={`${card} space-y-3`} aria-labelledby="my-push">
+        <h2 id="my-push" className="font-display text-xl font-bold uppercase">
+          {copy.push.title}
+        </h2>
+        <p className="text-sm text-muted">{copy.push.hint}</p>
+        <PushSettings />
+        <InstallApp />
+      </section>
 
       <section className={`${card} space-y-5`} aria-labelledby="my-edit">
         <h2 id="my-edit" className="font-display text-xl font-bold uppercase">

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
+import { ServiceWorkerRegistrar } from "@/components/service-worker";
 import { SiteHeader } from "@/components/site-header";
 import { copy } from "@/lib/copy";
 import "./globals.css";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <SiteHeader />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   );

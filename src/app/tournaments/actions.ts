@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { copy } from "@/lib/copy";
 import type { Seeding } from "@/lib/domain/groups";
@@ -18,6 +19,7 @@ import {
   planManualResult,
   validateTournamentInput,
 } from "@/lib/domain/tournament";
+import { notifyResults } from "@/lib/notifications";
 import { NotOrganizerError, requireOrganizer } from "@/lib/supabase/auth";
 import { getSettings } from "@/lib/supabase/queries";
 import { eloPayload } from "@/lib/supabase/ranking";
@@ -235,6 +237,7 @@ async function saveResults(tournamentId: string, finish: boolean): Promise<Tourn
       p_elo: elo,
     });
     if (error) return rpcFailure(error);
+    if (finish) after(() => notifyResults(supabase, t, results));
     refresh();
     return { ok: true, message: null };
   } catch (error) {
