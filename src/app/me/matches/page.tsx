@@ -34,7 +34,9 @@ async function MatchesContent() {
   if (!viewer) return <LoginCard next="/me/matches" />;
   if (!viewer.playerId) {
     const account = await getMyAccount(viewer.userId).catch(() => null);
-    return <LinkPlayer request={account?.request ?? null} />;
+    return (
+      <LinkPlayer userId={viewer.userId} request={account?.request ?? null} />
+    );
   }
   const id = viewer.playerId;
   const data = await Promise.all([

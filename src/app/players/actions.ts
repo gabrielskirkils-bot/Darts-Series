@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { parsePhone } from "@/lib/domain/account";
 import { validatePlayerInput } from "@/lib/domain/players";
 import { copy } from "@/lib/copy";
 import { NotOrganizerError, requireOrganizer } from "@/lib/supabase/auth";
@@ -188,6 +189,29 @@ export async function revokeInvite(code: string): Promise<ActionState> {
     await requireOrganizer();
     const supabase = await createClient();
     const { error } = await supabase.from("player_invites").delete().eq("code", String(code)).is("used_at", null);
+    if (error) return { ok: false, message: copy.common.genericError };
+    refresh();
+    return { ok: true, message: null };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Organizer sets or clears any player's private phone (design 2026-12-06 player hub). */
+export async function setPlayerPhone(
+  id: string,
+  phone: string,
+): Promise<ActionState> {
+  try {
+    await requireOrganizer();
+    if (!UUID_RE.test(id)) return { ok: false, message: copy.players.notFound };
+    const parsed = parsePhone(phone);
+    if (!parsed.ok) return { ok: false, message: copy.join.errors.phoneFormat };
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("set_player_phone", {
+      p_player: id,
+      p_phone: parsed.value ?? "",
+    });
     if (error) return { ok: false, message: copy.common.genericError };
     refresh();
     return { ok: true, message: null };

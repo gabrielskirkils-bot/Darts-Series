@@ -31,7 +31,7 @@ function toBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
 }
 
 /** Crops to a centered square, scales to PHOTO_SIZE and encodes WebP (JPEG where WebP isn't supported). */
-async function shrink(file: File): Promise<{ blob: Blob; ext: "webp" | "jpg" }> {
+export async function shrink(file: File): Promise<{ blob: Blob; ext: "webp" | "jpg" }> {
   const img = await loadImage(file);
   const { sx, sy, size } = squareCrop(img.naturalWidth, img.naturalHeight);
   const canvas = document.createElement("canvas");

@@ -58,15 +58,7 @@ export function ProfileStats({
   );
 }
 
-export function Tile({
-  label,
-  value,
-  extra,
-}: {
-  label: string;
-  value: string | number;
-  extra?: ReactNode;
-}) {
+export function Tile({ label, value, extra }: { label: string; value: string | number; extra?: ReactNode }) {
   return (
     <div className="rounded-lg border border-line bg-surface p-3 sm:p-4">
       <dt className="text-sm text-muted">{label}</dt>
@@ -89,28 +81,16 @@ export function StatTiles({ profile }: { profile: PlayerProfile }) {
     [l.t100, String(t.t100)],
     [l.highestCheckout, t.highestCheckout ? String(t.highestCheckout) : "–"],
     [l.checkoutPercent, formatPercent(t.checkoutPercent)],
-    [
-      l.bestLeg,
-      t.bestLeg === null ? "–" : copy.profile.bestLegValue(t.bestLeg),
-    ],
-    [
-      l.matches,
-      copy.profile.winLoss(t.record.matches.won, t.record.matches.lost),
-    ],
+    [l.bestLeg, t.bestLeg === null ? "–" : copy.profile.bestLegValue(t.bestLeg)],
+    [l.matches, copy.profile.winLoss(t.record.matches.won, t.record.matches.lost)],
     [l.legs, copy.profile.winLoss(t.record.legs.won, t.record.legs.lost)],
     [l.wins, String(t.wins)],
-    [
-      l.bestFinish,
-      t.bestFinish === null ? "–" : copy.ranking.place(t.bestFinish),
-    ],
+    [l.bestFinish, t.bestFinish === null ? "–" : copy.ranking.place(t.bestFinish)],
   ];
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       {tiles.map(([label, value]) => (
-        <div
-          key={label}
-          className="rounded-lg border border-line bg-surface p-3"
-        >
+        <div key={label} className="rounded-lg border border-line bg-surface p-3">
           <dt className="text-xs text-muted sm:text-sm">{label}</dt>
           <dd className="num text-2xl font-bold sm:text-3xl">{value}</dd>
         </div>
@@ -131,9 +111,7 @@ export function ChartOrNote({
   if (points.length < 2) {
     return (
       <div className="rounded-xl border border-line bg-surface p-4">
-        <p className="text-sm font-semibold tracking-wide text-muted uppercase">
-          {title}
-        </p>
+        <p className="text-sm font-semibold tracking-wide text-muted uppercase">{title}</p>
         <p className="mt-2 text-sm text-muted">{copy.profile.chartTooFew}</p>
       </div>
     );
@@ -146,10 +124,7 @@ export function History({ profile }: { profile: PlayerProfile }) {
   const th = "px-2 py-2 text-right font-medium";
   return (
     <section aria-labelledby="history-title" className="space-y-2">
-      <h2
-        id="history-title"
-        className="font-display text-2xl font-bold uppercase"
-      >
+      <h2 id="history-title" className="font-display text-2xl font-bold uppercase">
         {copy.profile.history}
       </h2>
       <div className="overflow-x-auto rounded-xl border border-line">
@@ -167,27 +142,16 @@ export function History({ profile }: { profile: PlayerProfile }) {
           <tbody className="divide-y divide-line">
             {profile.history.map((h) => (
               <tr key={h.tournament.id}>
-                <td className="num px-2 py-2 whitespace-nowrap text-muted">
-                  {formatDate(h.tournament.date)}
-                </td>
+                <td className="num px-2 py-2 whitespace-nowrap text-muted">{formatDate(h.tournament.date)}</td>
                 <td className="px-2 py-2">
-                  <Link
-                    href={`/t/${h.tournament.id}`}
-                    className="font-semibold hover:underline"
-                  >
+                  <Link href={`/t/${h.tournament.id}`} className="font-semibold hover:underline">
                     {h.tournament.name}
                   </Link>
                 </td>
-                <td className="num px-2 text-right text-lg font-bold">
-                  {copy.ranking.place(h.place)}
-                </td>
+                <td className="num px-2 text-right text-lg font-bold">{copy.ranking.place(h.place)}</td>
                 <td className="num px-2 text-right text-lg">{h.points}</td>
-                <td className="num px-2 text-right text-lg">
-                  {formatAverage(h.average)}
-                </td>
-                <td className="num hidden px-2 text-right text-lg sm:table-cell">
-                  {h.t180}
-                </td>
+                <td className="num px-2 text-right text-lg">{formatAverage(h.average)}</td>
+                <td className="num hidden px-2 text-right text-lg sm:table-cell">{h.t180}</td>
               </tr>
             ))}
           </tbody>
@@ -197,19 +161,10 @@ export function History({ profile }: { profile: PlayerProfile }) {
   );
 }
 
-export function Recent({
-  profile,
-  name,
-}: {
-  profile: PlayerProfile;
-  name: (id: string) => string;
-}) {
+export function Recent({ profile, name }: { profile: PlayerProfile; name: (id: string) => string }) {
   return (
     <section aria-labelledby="recent-title" className="space-y-2">
-      <h2
-        id="recent-title"
-        className="font-display text-2xl font-bold uppercase"
-      >
+      <h2 id="recent-title" className="font-display text-2xl font-bold uppercase">
         {copy.profile.recent}
       </h2>
       {profile.recent.length === 0 ? (
@@ -220,23 +175,16 @@ export function Recent({
             const mine = m.p1 === m.opponentId ? m.legsP2 : m.legsP1;
             const theirs = m.p1 === m.opponentId ? m.legsP1 : m.legsP2;
             return (
-              <li
-                key={m.id}
-                className="flex items-center justify-between gap-3 px-3 py-2"
-              >
+              <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <div className="min-w-0">
                   <p className="truncate">
                     <span className="text-muted">v </span>
-                    <Link
-                      href={`/players/${m.opponentId}`}
-                      className="font-semibold hover:underline"
-                    >
+                    <Link href={`/players/${m.opponentId}`} className="font-semibold hover:underline">
                       {name(m.opponentId)}
                     </Link>
                   </p>
                   <p className="truncate text-xs text-muted">
-                    {formatDate(m.tournament.date)} · {m.tournament.name} ·{" "}
-                    {copy.profile.stage[m.stage]}
+                    {formatDate(m.tournament.date)} · {m.tournament.name} · {copy.profile.stage[m.stage]}
                     {m.isManual && ` · ${copy.profile.manual}`}
                   </p>
                 </div>
@@ -258,13 +206,7 @@ export function Recent({
   );
 }
 
-export function HeadToHead({
-  profile,
-  name,
-}: {
-  profile: PlayerProfile;
-  name: (id: string) => string;
-}) {
+export function HeadToHead({ profile, name }: { profile: PlayerProfile; name: (id: string) => string }) {
   const c = copy.profile.h2hColumns;
   return (
     <section aria-labelledby="h2h-title" className="space-y-2">
@@ -285,16 +227,11 @@ export function HeadToHead({
             {profile.headToHead.map((h) => (
               <tr key={h.opponentId}>
                 <td className="px-3 py-2">
-                  <Link
-                    href={`/players/${h.opponentId}`}
-                    className="font-semibold hover:underline"
-                  >
+                  <Link href={`/players/${h.opponentId}`} className="font-semibold hover:underline">
                     {name(h.opponentId)}
                   </Link>
                 </td>
-                <td className="num px-3 text-right text-lg">
-                  {copy.profile.winLoss(h.won, h.lost)}
-                </td>
+                <td className="num px-3 text-right text-lg">{copy.profile.winLoss(h.won, h.lost)}</td>
               </tr>
             ))}
           </tbody>

@@ -217,6 +217,33 @@ export const copy = {
     matchAverage: (avg: string) => `avg ${avg}`,
   },
 
+  join: {
+    title: "I'm new — request to join",
+    intro: "Not in the player list yet? Send your details and an organizer adds you.",
+    fullName: "Full name",
+    fullNameHint: "As it should appear in the ranking.",
+    nickname: "Nickname",
+    phone: "Phone",
+    phoneHint: "Only organizers can see it.",
+    optional: "optional",
+    photo: "Photo",
+    send: "Send request",
+    sending: "Sending…",
+    pending: (name: string) => `Request sent as ${name}. Waiting for an organizer.`,
+    cancel: "Cancel request",
+    errors: {
+      nameLength: "Write your full name (2 to 60 characters).",
+      nicknameLength: "Keep the nickname to 30 characters.",
+      phoneFormat: "Use digits, spaces, + or - (6 to 20 characters).",
+    },
+    myPhone: "My phone",
+    myPhoneHint: "Only organizers can see it. Leave empty to remove it.",
+    playerPhone: "Phone",
+    playerPhoneHint: "Only organizers and the player can see it.",
+    save: "Save",
+    saved: "Saved",
+  },
+
   players: {
     title: "Players",
     searchLabel: "Search players",

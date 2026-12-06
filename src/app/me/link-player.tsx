@@ -2,13 +2,24 @@ import { alertError, card } from "@/components/ui";
 import { copy } from "@/lib/copy";
 import { claimablePlayers } from "@/lib/domain/account";
 import type { LinkRequest } from "@/lib/supabase/accounts";
+import { getMyJoinRequest } from "@/lib/supabase/hub";
 import { listPlayers } from "@/lib/supabase/queries";
 import { InviteCodeForm } from "../join/[code]/accept-invite";
 import { ClaimForm, PendingRequest } from "./account-forms";
+import { JoinForm, PendingJoin } from "./join-form";
 
-/** Logged in but not linked yet: invite code, "I'm already a player" or (Task 6) "I'm new". */
-export async function LinkPlayer({ request }: { request: LinkRequest | null }) {
-  const players = request ? [] : await listPlayers().catch(() => null);
+/** Logged in but not linked: invite code, "I'm already a player" or "I'm new — request to join". */
+export async function LinkPlayer({
+  userId,
+  request,
+}: {
+  userId: string;
+  request: LinkRequest | null;
+}) {
+  const [join, players] = await Promise.all([
+    getMyJoinRequest(userId).catch(() => null),
+    request ? [] : listPlayers().catch(() => null),
+  ]);
   if (!players) return <p className={alertError}>{copy.common.loadError}</p>;
   return (
     <section className={`${card} space-y-5`} aria-labelledby="link-title">
@@ -22,18 +33,34 @@ export async function LinkPlayer({ request }: { request: LinkRequest | null }) {
         <p className="text-sm text-muted">{copy.hub.linkIntro}</p>
       </div>
       <InviteCodeForm />
-      <div className="border-t border-line pt-4">
-        {request ? (
+      {request ? (
+        <div className="border-t border-line pt-4">
           <PendingRequest playerName={request.playerName} />
-        ) : (
-          <ClaimForm
-            players={claimablePlayers(players).map((p) => ({
-              id: p.id,
-              name: p.name,
-            }))}
-          />
-        )}
-      </div>
+        </div>
+      ) : join ? (
+        <div className="border-t border-line pt-4">
+          <PendingJoin name={join.fullName} />
+        </div>
+      ) : (
+        <>
+          <div className="border-t border-line pt-4">
+            <ClaimForm
+              players={claimablePlayers(players).map((p) => ({
+                id: p.id,
+                name: p.name,
+              }))}
+            />
+          </div>
+          <details className="group border-t border-line pt-4">
+            <summary className="flex min-h-14 cursor-pointer items-center font-semibold text-gold">
+              {copy.join.title}
+            </summary>
+            <div className="pt-2">
+              <JoinForm userId={userId} />
+            </div>
+          </details>
+        </>
+      )}
     </section>
   );
 }

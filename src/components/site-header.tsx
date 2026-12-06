@@ -17,16 +17,10 @@ export function SiteHeader() {
   return (
     <header className="bg-surface/95 shadow-lg shadow-black/25">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 py-1"
-          aria-label={copy.fullName}
-        >
+        <Link href="/" className="flex items-center gap-2.5 py-1" aria-label={copy.fullName}>
           <Crest height={44} priority decorative />
           <span className="flex flex-col leading-none">
-            <span className="font-display text-2xl tracking-wide uppercase">
-              {copy.appName}
-            </span>
+            <span className="font-display text-2xl tracking-wide uppercase">{copy.appName}</span>
             <span className="mt-0.5 text-[0.7rem] font-semibold tracking-[0.18em] text-muted uppercase">
               {copy.leagueName}
             </span>
@@ -59,10 +53,7 @@ async function AccountNav() {
   const requests = await countOpenRequests(viewer).catch(() => 0);
   return (
     <>
-      <Link
-        href="/me"
-        className={`${navLinkClass} ${viewer.playerId ? "" : "text-gold"}`}
-      >
+      <Link href="/me" className={`${navLinkClass} ${viewer.playerId ? "" : "text-gold"}`}>
         {copy.nav.me}
         {requests > 0 && (
           <span

@@ -38,7 +38,7 @@ async function OverviewContent() {
   if (!player) {
     return (
       <div className="space-y-4">
-        <LinkPlayer request={request} />
+        <LinkPlayer userId={viewer.userId} request={request} />
         <NextEventBanner />
       </div>
     );

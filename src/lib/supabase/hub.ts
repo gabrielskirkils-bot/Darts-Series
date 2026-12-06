@@ -36,3 +36,27 @@ export async function countOpenRequests(
   ]);
   return (join.count ?? 0) + (claims.count ?? 0);
 }
+
+/** The viewer's own open join request (name only), or null. */
+export async function getMyJoinRequest(
+  userId: string,
+): Promise<{ fullName: string } | null> {
+  const db = await createClient();
+  const { data } = await db
+    .from("join_requests")
+    .select("full_name")
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data ? { fullName: data.full_name } : null;
+}
+
+/** A player's private phone: only organizers and the player get a row back (RLS). */
+export async function getPhone(playerId: string): Promise<string | null> {
+  const db = await createClient();
+  const { data } = await db
+    .from("player_contacts")
+    .select("phone")
+    .eq("player_id", playerId)
+    .maybeSingle();
+  return data?.phone ?? null;
+}
