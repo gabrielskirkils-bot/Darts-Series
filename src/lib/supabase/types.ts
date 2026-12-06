@@ -409,6 +409,50 @@ export type Database = {
         }
         Relationships: []
       }
+      join_requests: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string
+          nickname: string | null
+          phone: string | null
+          photo_path: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name: string
+          nickname?: string | null
+          phone?: string | null
+          photo_path?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          nickname?: string | null
+          phone?: string | null
+          photo_path?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      player_contacts: {
+        Row: { phone: string; player_id: string; updated_at: string }
+        Insert: { phone: string; player_id: string; updated_at?: string }
+        Update: { phone?: string; player_id?: string; updated_at?: string }
+        Relationships: [
+          {
+            foreignKeyName: "player_contacts_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_claims: {
         Row: {
           created_at: string
@@ -724,6 +768,16 @@ export type Database = {
         }
         Relationships: []
       }
+      player_match_stats: {
+        Row: {
+          darts: number | null
+          match_id: string | null
+          player_id: string | null
+          points: number | null
+          tournament_id: string | null
+        }
+        Relationships: []
+      }
       player_tournament_stats: {
         Row: {
           best_leg_darts: number | null
@@ -828,6 +882,16 @@ export type Database = {
       create_player_invite: { Args: { p_player: string }; Returns: string }
       player_invite: { Args: { p_code: string }; Returns: { name: string; player_id: string }[] }
       redeem_player_invite: { Args: { p_code: string }; Returns: string }
+      request_to_join: {
+        Args: { p_name: string; p_nickname: string | null; p_phone: string | null; p_photo: string | null }
+        Returns: undefined
+      }
+      cancel_join_request: { Args: never; Returns: undefined }
+      set_my_phone: { Args: { p_phone: string }; Returns: undefined }
+      set_player_phone: { Args: { p_player: string; p_phone: string }; Returns: undefined }
+      approve_join_request: { Args: { p_user: string; p_name: string | null }; Returns: string }
+      link_join_request: { Args: { p_user: string; p_player: string }; Returns: undefined }
+      reject_join_request: { Args: { p_user: string }; Returns: undefined }
       claim_push: {
         Args: { p_kind: string; p_players: string[]; p_ref: string }
         Returns: { auth: string; endpoint: string; p256dh: string; player_id: string }[]
