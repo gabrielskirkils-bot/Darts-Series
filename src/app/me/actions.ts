@@ -6,7 +6,8 @@ import { parseJoinRequest, parsePhone } from "@/lib/domain/account";
 import { NICKNAME_MAX } from "@/lib/domain/players";
 import { pushConfigured, sendPushes } from "@/lib/push";
 import { getViewer } from "@/lib/supabase/auth";
-import { JOIN_PHOTO_BUCKET, PHOTO_BUCKET } from "@/lib/supabase/photos";
+import { clearJoinPhotos } from "@/lib/supabase/join-photos";
+import { PHOTO_BUCKET } from "@/lib/supabase/photos";
 import { createClient } from "@/lib/supabase/server";
 
 export type AccountResult = { ok: boolean; message: string | null };
@@ -16,11 +17,14 @@ const fail = (message: string = copy.common.genericError): AccountResult => ({ o
 
 /** Ask to be linked to a player profile; an organizer confirms it. */
 export async function requestLink(playerId: string): Promise<AccountResult> {
-  if (!(await getViewer())) return fail(copy.account.loginNeeded);
+  const viewer = await getViewer();
+  if (!viewer) return fail(copy.account.loginNeeded);
   if (!UUID_RE.test(playerId)) return fail(copy.players.notFound);
   const db = await createClient();
   const { error } = await db.rpc("request_player_link", { p_player: playerId });
   if (error) return fail(error.code === "P0002" ? copy.account.playerTaken : copy.common.genericError);
+  // A link request replaces an open join request; its photo goes with it.
+  await clearJoinPhotos(db, viewer.userId).catch(() => undefined);
   refresh();
   return { ok: true, message: null };
 }
@@ -126,36 +130,28 @@ export async function sendTestPush(): Promise<AccountResult> {
 
 /** Links the logged-in user to the player of an invite code (no approval needed). */
 export async function redeemInvite(code: string): Promise<AccountResult> {
-  if (!(await getViewer())) return fail(copy.account.loginNeeded);
+  const viewer = await getViewer();
+  if (!viewer) return fail(copy.account.loginNeeded);
   const db = await createClient();
   const { error } = await db.rpc("redeem_player_invite", { p_code: String(code ?? "") });
   if (error) {
     if (error.code === "P0001") return fail(copy.invites.alreadyLinked);
     return fail(error.code === "P0002" ? copy.invites.badCode : copy.common.genericError);
   }
+  await clearJoinPhotos(db, viewer.userId).catch(() => undefined);
   refresh();
   return { ok: true, message: null };
 }
 
-export type JoinRequestInput = {
-  fullName: string;
-  nickname: string;
-  phone: string;
-  photoPath: string | null;
-};
+export type JoinRequestInput = { fullName: string; nickname: string; phone: string; photoPath: string | null };
 
 /** "I'm new — request to join": sends name, nickname, phone and photo for an organizer to approve. */
-export async function requestToJoin(
-  input: JoinRequestInput,
-): Promise<AccountResult> {
+export async function requestToJoin(input: JoinRequestInput): Promise<AccountResult> {
   const viewer = await getViewer();
   if (!viewer) return fail(copy.account.loginNeeded);
   const parsed = parseJoinRequest(input);
   if (!parsed.ok) return fail(copy.join.errors[parsed.error]);
-  const photo =
-    input.photoPath && input.photoPath.startsWith(`${viewer.userId}/`)
-      ? input.photoPath
-      : null;
+  const photo = input.photoPath && input.photoPath.startsWith(`${viewer.userId}/`) ? input.photoPath : null;
   const db = await createClient();
   const { error } = await db.rpc("request_to_join", {
     p_name: parsed.value.fullName,
@@ -163,30 +159,20 @@ export async function requestToJoin(
     p_phone: parsed.value.phone,
     p_photo: photo,
   });
-  if (error)
-    return fail(
-      error.code === "P0001"
-        ? copy.account.alreadyLinked
-        : copy.common.genericError,
-    );
+  if (error) return fail(error.code === "P0001" ? copy.account.alreadyLinked : copy.common.genericError);
+  await clearJoinPhotos(db, viewer.userId, photo).catch(() => undefined);
   refresh();
   return { ok: true, message: null };
 }
 
-/** Withdraw the viewer's own join request and its photo. */
+/** Withdraw the viewer's own join request; its photos go too. */
 export async function cancelJoinRequest(): Promise<AccountResult> {
   const viewer = await getViewer();
   if (!viewer) return fail(copy.account.loginNeeded);
   const db = await createClient();
-  const { data } = await db
-    .from("join_requests")
-    .select("photo_path")
-    .eq("user_id", viewer.userId)
-    .maybeSingle();
-  if (data?.photo_path)
-    await db.storage.from(JOIN_PHOTO_BUCKET).remove([data.photo_path]);
   const { error } = await db.rpc("cancel_join_request");
   if (error) return fail();
+  await clearJoinPhotos(db, viewer.userId).catch(() => undefined);
   refresh();
   return { ok: true, message: null };
 }
@@ -197,15 +183,8 @@ export async function setMyPhone(phone: string): Promise<AccountResult> {
   const parsed = parsePhone(phone);
   if (!parsed.ok) return fail(copy.join.errors.phoneFormat);
   const db = await createClient();
-  const { error } = await db.rpc("set_my_phone", {
-    p_phone: parsed.value ?? "",
-  });
-  if (error)
-    return fail(
-      error.code === "22023"
-        ? copy.join.errors.phoneFormat
-        : copy.common.genericError,
-    );
+  const { error } = await db.rpc("set_my_phone", { p_phone: parsed.value ?? "" });
+  if (error) return fail(error.code === "22023" ? copy.join.errors.phoneFormat : copy.common.genericError);
   refresh();
   return { ok: true, message: null };
 }

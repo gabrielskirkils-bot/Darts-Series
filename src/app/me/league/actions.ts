@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { copy } from "@/lib/copy";
 import { NotOrganizerError, requireOrganizer } from "@/lib/supabase/auth";
-import { JOIN_PHOTO_BUCKET, PHOTO_BUCKET } from "@/lib/supabase/photos";
+import { settleRequestPhoto } from "@/lib/join-photos";
+import { photoStore } from "@/lib/supabase/join-photos";
 import { createClient } from "@/lib/supabase/server";
 
 export type LeagueResult = { ok: boolean; message: string | null };
@@ -28,31 +29,6 @@ async function requestPhoto(db: Db, userId: string): Promise<string | null> {
   return data?.photo_path ?? null;
 }
 
-/** Copies the private request photo into the player's public folder; never fails the approval. */
-async function movePhoto(db: Db, from: string, playerId: string, onlyIfEmpty: boolean): Promise<void> {
-  try {
-    if (onlyIfEmpty) {
-      const { data } = await db.from("players").select("photo_path").eq("id", playerId).single();
-      if (data?.photo_path) return;
-    }
-    const file = await db.storage.from(JOIN_PHOTO_BUCKET).download(from);
-    if (file.error || !file.data) return;
-    const ext = from.endsWith(".jpg") ? "jpg" : "webp";
-    const target = `${playerId}/${Date.now()}.${ext}`;
-    const up = await db.storage
-      .from(PHOTO_BUCKET)
-      .upload(target, file.data, { contentType: file.data.type || `image/${ext === "jpg" ? "jpeg" : "webp"}`, cacheControl: "31536000" });
-    if (up.error) return;
-    await db.from("players").update({ photo_path: target }).eq("id", playerId);
-  } catch {
-    // The player exists and is linked; a missing photo can be added later.
-  }
-}
-
-async function dropPhoto(db: Db, path: string | null): Promise<void> {
-  if (path) await db.storage.from(JOIN_PHOTO_BUCKET).remove([path]);
-}
-
 /** Creates a new player from the request and links the person (name may be corrected). */
 export async function approveJoin(userId: string, name: string): Promise<LeagueResult> {
   try {
@@ -62,8 +38,7 @@ export async function approveJoin(userId: string, name: string): Promise<LeagueR
     const photo = await requestPhoto(db, userId);
     const { data: playerId, error } = await db.rpc("approve_join_request", { p_user: userId, p_name: name.trim() });
     if (error || !playerId) return { ok: false, message: rpcMessage(error?.code) };
-    if (photo) await movePhoto(db, photo, playerId, false);
-    await dropPhoto(db, photo);
+    if (photo) await settleRequestPhoto(photoStore(db), photo, playerId, { onlyIfEmpty: false, nowMs: Date.now() });
     refresh();
     return { ok: true, message: null };
   } catch (error) {
@@ -80,8 +55,7 @@ export async function linkJoin(userId: string, playerId: string): Promise<League
     const photo = await requestPhoto(db, userId);
     const { error } = await db.rpc("link_join_request", { p_user: userId, p_player: playerId });
     if (error) return { ok: false, message: rpcMessage(error.code) };
-    if (photo) await movePhoto(db, photo, playerId, true);
-    await dropPhoto(db, photo);
+    if (photo) await settleRequestPhoto(photoStore(db), photo, playerId, { onlyIfEmpty: true, nowMs: Date.now() });
     refresh();
     return { ok: true, message: null };
   } catch (error) {
@@ -97,7 +71,7 @@ export async function rejectJoin(userId: string): Promise<LeagueResult> {
     const photo = await requestPhoto(db, userId);
     const { error } = await db.rpc("reject_join_request", { p_user: userId });
     if (error) return { ok: false, message: copy.common.genericError };
-    await dropPhoto(db, photo);
+    if (photo) await photoStore(db).remove([photo]);
     refresh();
     return { ok: true, message: null };
   } catch (error) {
