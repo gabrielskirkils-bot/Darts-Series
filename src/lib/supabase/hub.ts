@@ -1,6 +1,7 @@
 import "server-only";
 import { copy } from "@/lib/copy";
 import type { Viewer } from "./auth";
+import { JOIN_PHOTO_BUCKET } from "./photos";
 import { createClient } from "./server";
 
 export type MeTab = { href: string; label: string; badge?: number };
@@ -59,4 +60,38 @@ export async function getPhone(playerId: string): Promise<string | null> {
     .eq("player_id", playerId)
     .maybeSingle();
   return data?.phone ?? null;
+}
+
+export type JoinRequestRow = {
+  userId: string;
+  fullName: string;
+  nickname: string | null;
+  phone: string | null;
+  email: string | null;
+  photoPath: string | null;
+  /** Short-lived signed URL of the private photo, for organizers. */
+  photoUrl: string | null;
+  createdAt: string;
+};
+
+/** Open join requests, oldest first (organizers; others only see their own via RLS). */
+export async function listJoinRequests(): Promise<JoinRequestRow[]> {
+  const db = await createClient();
+  const { data, error } = await db.from("join_requests").select("*").order("created_at");
+  if (error) throw error;
+  const paths = data.map((r) => r.photo_path).filter((p): p is string => !!p);
+  const signed = paths.length
+    ? ((await db.storage.from(JOIN_PHOTO_BUCKET).createSignedUrls(paths, 60 * 60)).data ?? [])
+    : [];
+  const urlFor = new Map(signed.map((s) => [s.path, s.signedUrl]));
+  return data.map((r) => ({
+    userId: r.user_id,
+    fullName: r.full_name,
+    nickname: r.nickname,
+    phone: r.phone,
+    email: r.email,
+    photoPath: r.photo_path,
+    photoUrl: r.photo_path ? (urlFor.get(r.photo_path) ?? null) : null,
+    createdAt: r.created_at,
+  }));
 }

@@ -6,7 +6,7 @@ import { copy } from "@/lib/copy";
 import { BEST_OF_OPTIONS, START_SCORES } from "@/lib/domain/rules";
 import { validateSettings, type AppSettings } from "@/lib/domain/settings";
 import type { MatchFormats } from "@/lib/domain/structure";
-import { saveSettings, type SaveState } from "./actions";
+import { saveSettings, type SaveState } from "./settings-actions";
 
 type Row = { key: number; place: string; pts: string };
 type Stage = keyof MatchFormats;

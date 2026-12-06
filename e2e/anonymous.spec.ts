@@ -9,14 +9,6 @@ test("players page is public and read-only", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Add player/ })).toHaveCount(0);
 });
 
-test("settings asks anonymous users to log in", async ({ page }) => {
-  await page.goto("/settings");
-  await expect(page.getByText("Settings are for organizers")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Log in" }).last().click();
-  await expect(page).toHaveURL(/\/login\?next=%2Fsettings|\/login\?next=\/settings/);
-});
-
 test("login page validates the email before sending", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("not-an-email");

@@ -244,6 +244,25 @@ export const copy = {
     saved: "Saved",
   },
 
+  league: {
+    title: "League",
+    requestsTitle: "Requests",
+    noRequests: "No open requests.",
+    joinTitle: "New players",
+    joinLine: (email: string) => `Sent by ${email}`,
+    nameLabel: "Name in the ranking",
+    phone: (phone: string) => `Phone: ${phone}`,
+    similar: "Already in the list?",
+    linkTo: (name: string) => `Link to ${name}`,
+    approve: "Add as new player",
+    reject: "Reject",
+    rejectConfirm: (name: string) => `Reject the request from ${name}?`,
+    nameTaken: "A player with this name already exists. Link to them, or change the name.",
+    alreadyLinked: "This person or player is already linked. Refresh the page.",
+    openRequests: (n: number) => `${n} account ${n === 1 ? "request" : "requests"} waiting`,
+    review: "Review in League",
+  },
+
   players: {
     title: "Players",
     searchLabel: "Search players",

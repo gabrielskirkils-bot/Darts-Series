@@ -199,7 +199,7 @@ On finish, `tournament_results` stores place and points (frozen, so later table 
 - TV: a full-width "Most beers" tile on Today's top 3, and "Beer champion" (season total) in the season highlights.
 - Never part of points, Elo or stats. Stored as one row per beer (`beers`), counts via `player_tournament_beers`. RLS: anyone reads opted-in players' rows; only organizers add (opted-in players only) or remove.
 
-### 4.14 Settings `/settings` (organizer)
+### 4.14 League settings `/me/league` (organizer; `/settings` redirects here)
 Points table (add/remove rows), Elo match K, placing K and start rating, default formats for the three stages, default board count, "Ask darts at double".
 - **Organizers:** a list of organizer emails ("Active" once they have logged in, otherwise "Hasn't logged in yet"), add by email, remove anyone but yourself. Whoever logs in with a listed email is an organizer at once (`organizer_emails`, checked by `is_organizer()` against the login email); nobody needs database access. Managed through `list_organizers` / `add_organizer` / `remove_organizer` (`security definer`, organizer only).
 
@@ -207,12 +207,15 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 
 ### 4.15 Player accounts `/me`
 - Anyone can log in with email (link or code). Spectators still never need an account.
-- **Linking:** a logged-in user without a player picks "Which player are you?" (active players without an account) and taps "This is me". An organizer sees the request on `/players` ("email says they're Name") and approves or rejects it. One open request per user; approving links the player and clears other requests for that player. Organizers can unlink on the player page. Organizers can be linked players too.
+- **Linking:** a logged-in user without a player picks "Which player are you?" (active players without an account) and taps "This is me". An organizer sees the request in Me → League ("email says they're Name"; `/players` shows a link when requests wait) and approves or rejects it. One open request per user; approving links the player and clears other requests for that player. Organizers can unlink on the player page. Organizers can be linked players too.
 - **A linked player edits only their own:** nickname, photo, and beer tracker opt-in; and counts their own beers on `/me` while a tournament they're entered in is open. Name, archive, results and everything else stay organizer-only.
 - **Photos:** cropped to a centered square and resized to 256 px in the browser (WebP, JPEG fallback on older devices), stored in the public `player-photos` bucket under `<player id>/`. Shown on the profile, the player list and the ranking (tablet and wider). Organizers can change any player's photo.
 - Enforced in the database: link/edit/photo through `security definer` functions that check `auth.uid()`; storage and beer policies allow the organizer or the linked player only.
 - **Invite codes (faster than a link request):** on a player page without an account, an organizer taps "Create invite code" and gets a code like `SAL-7K4P2Q` (6 characters, no look-alikes), valid once for 14 days; a new code replaces the old one, and it can be cancelled. Share sends the link `/join/CODE`; the player logs in and taps "I'm Name, link me", or types the code on `/me`. Redeeming links the player at once and clears open link requests for them. Enforced through `create_player_invite` (organizer), `player_invite` (public: name only, valid codes only) and `redeem_player_invite` (logged in, not linked yet).
-- The header shows "Me" for every logged-in user (gold until linked) and "Settings" for organizers.
+- **Join requests (brand-new people):** on Me, "I'm new — request to join" sends full name (2–60), nickname (optional, ≤ 30), phone (optional, 6–20 digits/space/+/-) and photo (optional, private bucket `join-photos/<user id>/`). One open request per user: a join request replaces a link request and vice versa. Organizers see them in Me → League with similar existing names (diacritics/case ignored, or surname + initial): **Add as new player** (name can be corrected; creates the player, links, saves phone and photo), **Link to <player>** (phone/photo fill in only what the player lacks), or **Reject**. The private photo is deleted whenever a request ends.
+- **Phones are private:** `player_contacts` is readable only by organizers and the linked player (own row). Organizers edit any player's phone on the player page; a player edits their own in Me → Settings. Never on public pages or for anonymous users.
+- **Me is the player's hub** with tabs: **Overview** (`/me`: last result, ranking position and movement, 180s all-time and this season, highest checkout, best leg, best average, last 5 matches, last-3-tournaments vs season average, rival and favourite opponent, next event, beer counter), **Stats** (`/me/stats`, same block as the public profile), **Matches** (`/me/matches`, every finished match by tournament with the player's average, plus head-to-head), **Settings** (`/me/settings`: photo, nickname, beer opt-in, phone, notifications, install, log out) and, for organizers, **League** (`/me/league`: requests, league settings, organizers). "This season" = the newest year with a finished tournament (same as the TV). Logged out → every tab shows Log in; not linked → Overview shows the link card (invite code / "I'm already a player" / "I'm new").
+- The header shows "Me" for every logged-in user (gold until linked), with a red count for organizers when requests are waiting. "Results are in" notifications open Me.
 
 ### 4.16 Events and sign-up `/e/[id]`
 - **An organizer plans the next event** (`/e/new`, from "+ New event" on `/tournaments`): name, date, start time, optional end time (after midnight is allowed), place, notes. Times are entered and shown in Riga time and stored as UTC. Sign-up opens at once.
@@ -250,13 +253,16 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 | `/tournaments`, `/tournaments/new` | List, wizard | list public, wizard organizer |
 | `/t/[id]` | Tournament | public (actions — organizer) |
 | `/t/[id]/m/[matchId]` | Match details | public |
-| `/me` | My profile: link request or invite code, own nickname/photo/beers | logged in |
+| `/me` | Me → Overview; link card (invite code, link request, join request) when not linked | logged in |
+| `/me/stats`, `/me/matches` | Own stats and matches | logged in + linked |
+| `/me/settings` | Own photo, nickname, beer opt-in, phone, notifications, log out | logged in |
+| `/me/league` | Requests, league settings, organizers | organizer |
 | `/join/[code]` | Accept an invite code | public (accept — logged in) |
 | `/e/[id]`, `/e/[id]/calendar` | Event: details, add to calendar (.ics), who's in, sign-up | public (sign up — linked player; list and paid — organizer) |
 | `/e/new`, `/e/[id]/edit` | Plan or edit an event | organizer |
 | `/t/[id]/board/[n]` | Board screen | organizer |
 | `/t/[id]/tv` | TV | public |
-| `/settings` | Settings | organizer |
+| `/settings` | Redirects to `/me/league` | — |
 | `/login` | Magic link | — |
 
 ## 7. Later (don't build now, don't block)

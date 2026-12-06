@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { alertError } from "@/components/ui";
 import { copy } from "@/lib/copy";
 import { getViewer } from "@/lib/supabase/auth";
-import { listLinkRequests } from "@/lib/supabase/accounts";
+import { countOpenRequests } from "@/lib/supabase/hub";
 import { listPlayers } from "@/lib/supabase/queries";
-import { LinkRequests } from "./link-requests";
 import { PlayersBrowser } from "./players-browser";
 
 export const metadata: Metadata = { title: copy.players.title };
@@ -26,10 +26,18 @@ async function Players() {
   if (!data) return <p className={alertError}>{copy.common.loadError}</p>;
   const [players, viewer] = data;
   const canEdit = viewer?.isOrganizer ?? false;
-  const requests = canEdit ? await listLinkRequests().catch(() => []) : [];
+  const requests = canEdit ? await countOpenRequests(viewer).catch(() => 0) : 0;
   return (
     <div className="space-y-5">
-      <LinkRequests requests={requests} />
+      {requests > 0 && (
+        <Link
+          href="/me/league"
+          className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-gold/50 bg-gold/10 px-4 font-semibold"
+        >
+          <span>{copy.league.openRequests(requests)}</span>
+          <span className="text-gold">{copy.league.review} →</span>
+        </Link>
+      )}
       <PlayersBrowser players={players} canEdit={canEdit} />
     </div>
   );

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { alertError, btnGhost, btnPrimary, input, label } from "@/components/ui";
 import { copy } from "@/lib/copy";
-import { addOrganizer, removeOrganizer } from "./actions";
+import { addOrganizer, removeOrganizer } from "./settings-actions";
 
 export type OrganizerRow = { email: string; loggedIn: boolean; isMe: boolean };
 

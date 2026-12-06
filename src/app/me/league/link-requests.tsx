@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { alertError, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { copy } from "@/lib/copy";
-import { approveLink, rejectLink } from "./actions";
+import { approveLink, rejectLink } from "@/app/players/actions";
 
 type Request = { userId: string; email: string | null; playerName: string };
 
