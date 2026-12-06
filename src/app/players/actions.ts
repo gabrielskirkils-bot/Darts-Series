@@ -158,3 +158,40 @@ export async function deletePlayer(id: string): Promise<ActionState> {
   }
   redirect("/players");
 }
+
+// ---------------------------------------------------------------
+// Invite codes (SPEC 4.15)
+// ---------------------------------------------------------------
+
+export type InviteState = { ok: boolean; message: string | null; code?: string; expiresAt?: string };
+
+/** A new one-time code for a player without an account (earlier unused codes stop working). */
+export async function createInvite(playerId: string): Promise<InviteState> {
+  try {
+    await requireOrganizer();
+    if (!UUID_RE.test(playerId)) return { ok: false, message: copy.players.notFound };
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("create_player_invite", { p_player: playerId });
+    if (error || !data) {
+      return { ok: false, message: error?.code === "P0002" ? copy.invites.unavailable : copy.common.genericError };
+    }
+    const { data: row } = await supabase.from("player_invites").select("expires_at").eq("code", data).maybeSingle();
+    refresh();
+    return { ok: true, message: null, code: data, expiresAt: row?.expires_at };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function revokeInvite(code: string): Promise<ActionState> {
+  try {
+    await requireOrganizer();
+    const supabase = await createClient();
+    const { error } = await supabase.from("player_invites").delete().eq("code", String(code)).is("used_at", null);
+    if (error) return { ok: false, message: copy.common.genericError };
+    refresh();
+    return { ok: true, message: null };
+  } catch (error) {
+    return failure(error);
+  }
+}

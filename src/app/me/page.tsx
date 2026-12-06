@@ -14,6 +14,7 @@ import { getViewer } from "@/lib/supabase/auth";
 import { fetchBeerCounts } from "@/lib/supabase/beers";
 import { listPlayers } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
+import { InviteCodeForm } from "../join/[code]/accept-invite";
 import { ClaimForm, PendingRequest, ProfileForm } from "./account-forms";
 
 export const metadata: Metadata = { title: copy.account.title };
@@ -54,12 +55,15 @@ async function MeContent() {
     return (
       <div className="space-y-3">
         {email}
-        <section className={card}>
-          {request ? (
-            <PendingRequest playerName={request.playerName} />
-          ) : (
-            <ClaimForm players={claimablePlayers(players).map((p) => ({ id: p.id, name: p.name }))} />
-          )}
+        <section className={`${card} space-y-5`}>
+          <InviteCodeForm />
+          <div className="border-t border-line pt-4">
+            {request ? (
+              <PendingRequest playerName={request.playerName} />
+            ) : (
+              <ClaimForm players={claimablePlayers(players).map((p) => ({ id: p.id, name: p.name }))} />
+            )}
+          </div>
         </section>
       </div>
     );

@@ -31,3 +31,35 @@ export async function saveSettings(input: AppSettings): Promise<SaveState> {
     return { ok: false, message: copy.common.genericError };
   }
 }
+
+// ---------------------------------------------------------------
+// Organizers by email (SPEC 4.14)
+// ---------------------------------------------------------------
+
+export async function addOrganizer(email: string): Promise<SaveState> {
+  try {
+    await requireOrganizer();
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("add_organizer", { p_email: String(email ?? "") });
+    if (error) return { ok: false, message: error.code === "22023" ? copy.organizers.badEmail : copy.common.genericError };
+    refresh();
+    return { ok: true, message: null };
+  } catch (error) {
+    if (error instanceof NotOrganizerError) return { ok: false, message: copy.common.notAllowed };
+    return { ok: false, message: copy.common.genericError };
+  }
+}
+
+export async function removeOrganizer(email: string): Promise<SaveState> {
+  try {
+    await requireOrganizer();
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("remove_organizer", { p_email: String(email ?? "") });
+    if (error) return { ok: false, message: error.code === "P0001" ? copy.organizers.notYourself : copy.common.genericError };
+    refresh();
+    return { ok: true, message: null };
+  } catch (error) {
+    if (error instanceof NotOrganizerError) return { ok: false, message: copy.common.notAllowed };
+    return { ok: false, message: copy.common.genericError };
+  }
+}

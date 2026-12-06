@@ -201,6 +201,7 @@ On finish, `tournament_results` stores place and points (frozen, so later table 
 
 ### 4.14 Settings `/settings` (organizer)
 Points table (add/remove rows), Elo match K, placing K and start rating, default formats for the three stages, default board count, "Ask darts at double".
+- **Organizers:** a list of organizer emails ("Active" once they have logged in, otherwise "Hasn't logged in yet"), add by email, remove anyone but yourself. Whoever logs in with a listed email is an organizer at once (`organizer_emails`, checked by `is_organizer()` against the login email); nobody needs database access. Managed through `list_organizers` / `add_organizer` / `remove_organizer` (`security definer`, organizer only).
 
 ---
 
@@ -210,6 +211,7 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 - **A linked player edits only their own:** nickname, photo, and beer tracker opt-in; and counts their own beers on `/me` while a tournament they're entered in is open. Name, archive, results and everything else stay organizer-only.
 - **Photos:** cropped to a centered square and resized to 256 px in the browser (WebP, JPEG fallback on older devices), stored in the public `player-photos` bucket under `<player id>/`. Shown on the profile, the player list and the ranking (tablet and wider). Organizers can change any player's photo.
 - Enforced in the database: link/edit/photo through `security definer` functions that check `auth.uid()`; storage and beer policies allow the organizer or the linked player only.
+- **Invite codes (faster than a link request):** on a player page without an account, an organizer taps "Create invite code" and gets a code like `SAL-7K4P2Q` (6 characters, no look-alikes), valid once for 14 days; a new code replaces the old one, and it can be cancelled. Share sends the link `/join/CODE`; the player logs in and taps "I'm Name, link me", or types the code on `/me`. Redeeming links the player at once and clears open link requests for them. Enforced through `create_player_invite` (organizer), `player_invite` (public: name only, valid codes only) and `redeem_player_invite` (logged in, not linked yet).
 - The header shows "Me" for every logged-in user (gold until linked) and "Settings" for organizers.
 
 ### 4.16 Events and sign-up `/e/[id]`
@@ -248,7 +250,8 @@ Points table (add/remove rows), Elo match K, placing K and start rating, default
 | `/tournaments`, `/tournaments/new` | List, wizard | list public, wizard organizer |
 | `/t/[id]` | Tournament | public (actions — organizer) |
 | `/t/[id]/m/[matchId]` | Match details | public |
-| `/me` | My profile: link request, own nickname/photo/beers | logged in |
+| `/me` | My profile: link request or invite code, own nickname/photo/beers | logged in |
+| `/join/[code]` | Accept an invite code | public (accept — logged in) |
 | `/e/[id]`, `/e/[id]/calendar` | Event: details, add to calendar (.ics), who's in, sign-up | public (sign up — linked player; list and paid — organizer) |
 | `/e/new`, `/e/[id]/edit` | Plan or edit an event | organizer |
 | `/t/[id]/board/[n]` | Board screen | organizer |

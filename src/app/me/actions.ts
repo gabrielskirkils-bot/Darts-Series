@@ -122,3 +122,16 @@ export async function sendTestPush(): Promise<AccountResult> {
   );
   return sent > 0 ? { ok: true, message: copy.push.testSent } : fail(copy.push.testFailed);
 }
+
+/** Links the logged-in user to the player of an invite code (no approval needed). */
+export async function redeemInvite(code: string): Promise<AccountResult> {
+  if (!(await getViewer())) return fail(copy.account.loginNeeded);
+  const db = await createClient();
+  const { error } = await db.rpc("redeem_player_invite", { p_code: String(code ?? "") });
+  if (error) {
+    if (error.code === "P0001") return fail(copy.invites.alreadyLinked);
+    return fail(error.code === "P0002" ? copy.invites.badCode : copy.common.genericError);
+  }
+  refresh();
+  return { ok: true, message: null };
+}

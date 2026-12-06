@@ -16,7 +16,7 @@ import { getPlayerMatches, getRankingData } from "@/lib/supabase/ranking";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/time";
 import { EditPlayerForm } from "../player-form";
-import { AccountLink, BeerToggle, PlayerAdminActions } from "./player-admin";
+import { AccountLink, BeerToggle, InviteCode, PlayerAdminActions } from "./player-admin";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -39,6 +39,21 @@ export default function PlayerPage({ params, searchParams }: PageProps<"/players
   );
 }
 
+/** The player's current unused, unexpired invite code (organizers; RLS). */
+async function activeInvite(playerId: string): Promise<{ code: string; expiresAt: string } | null> {
+  const db = await createClient();
+  const { data } = await db
+    .from("player_invites")
+    .select("code, expires_at")
+    .eq("player_id", playerId)
+    .is("used_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data ? { code: data.code, expiresAt: data.expires_at } : null;
+}
+
 async function PlayerContent({
   params,
   searchParams,
@@ -56,14 +71,15 @@ async function PlayerContent({
   const [player, viewer, ranking, matches] = data;
   if (!player) notFound();
   const canEdit = viewer?.isOrganizer ?? false;
-  const [allPlayers, beerPlayers] = canEdit
+  const [allPlayers, beerPlayers, invite] = canEdit
     ? await Promise.all([
         listPlayers().catch(() => []),
         createClient()
           .then((db) => fetchBeerPlayers(db, [id]))
           .catch(() => new Set<string>()),
+        player.hasAccount || !player.active ? null : activeInvite(id).catch(() => null),
       ])
-    : [[], new Set<string>()];
+    : [[], new Set<string>(), null];
 
   const years = rankingYears(ranking.tournaments);
   const period = periodFromParam(query.year, years);
@@ -153,6 +169,7 @@ async function PlayerContent({
           </div>
           <BeerToggle id={player.id} on={beerPlayers.has(player.id)} />
           <AccountLink id={player.id} linked={player.hasAccount} />
+          {!player.hasAccount && player.active && <InviteCode playerId={player.id} name={player.name} initial={invite} />}
           <PlayerAdminActions id={player.id} active={player.active} canDelete={!player.hasEntries} />
         </section>
       )}

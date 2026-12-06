@@ -94,6 +94,33 @@ export type Database = {
           },
         ]
       }
+      player_invites: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          player_id: string
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at?: string
+          player_id: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          player_id?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -792,6 +819,15 @@ export type Database = {
         Returns: undefined
       }
       forget_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }
+      list_organizers: {
+        Args: never
+        Returns: { email: string; is_me: boolean; logged_in: boolean }[]
+      }
+      add_organizer: { Args: { p_email: string }; Returns: undefined }
+      remove_organizer: { Args: { p_email: string }; Returns: undefined }
+      create_player_invite: { Args: { p_player: string }; Returns: string }
+      player_invite: { Args: { p_code: string }; Returns: { name: string; player_id: string }[] }
+      redeem_player_invite: { Args: { p_code: string }; Returns: string }
       claim_push: {
         Args: { p_kind: string; p_players: string[]; p_ref: string }
         Returns: { auth: string; endpoint: string; p256dh: string; player_id: string }[]

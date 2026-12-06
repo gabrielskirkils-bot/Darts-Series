@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { alertError, btnDanger, btnSecondary } from "@/components/ui";
 import { copy } from "@/lib/copy";
-import { deletePlayer, setBeerPublic, setPlayerActive, unlinkPlayer } from "../actions";
+import { dateInZone, formatDate } from "@/lib/time";
+import { createInvite, deletePlayer, revokeInvite, setBeerPublic, setPlayerActive, unlinkPlayer } from "../actions";
 
 /** Archive / restore and (for players without tournaments) delete with confirmation. */
 export function PlayerAdminActions({ id, active, canDelete }: { id: string; active: boolean; canDelete: boolean }) {
@@ -126,6 +127,100 @@ export function AccountLink({ id, linked }: { id: string; linked: boolean }) {
           </button>
         )}
       </div>
+      {error && (
+        <p className={alertError} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Organizers: a one-time invite code that links a player's account without approval. */
+export function InviteCode({
+  playerId,
+  name,
+  initial,
+}: {
+  playerId: string;
+  name: string;
+  initial: { code: string; expiresAt: string } | null;
+}) {
+  const [invite, setInvite] = useState(initial);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const link = invite ? `${typeof window === "undefined" ? "" : window.location.origin}/join/${invite.code}` : "";
+
+  function create() {
+    setError(null);
+    startTransition(async () => {
+      const result = await createInvite(playerId);
+      if (result.ok && result.code) setInvite({ code: result.code, expiresAt: result.expiresAt ?? "" });
+      else setError(result.message);
+    });
+  }
+
+  return (
+    <div className="space-y-2 border-t border-line pt-4">
+      <p className="font-semibold">{copy.invites.title}</p>
+      <p className="text-sm text-muted">{copy.invites.intro}</p>
+      {invite ? (
+        <div className="space-y-2">
+          <p className="num font-display text-3xl tracking-widest text-gold select-all">{invite.code}</p>
+          {invite.expiresAt && (
+            <p className="text-sm text-muted">{copy.invites.expires(formatDate(dateInZone(new Date(invite.expiresAt))))}</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={btnSecondary}
+              onClick={async () => {
+                const text = copy.invites.shareText(name, invite.code);
+                if (navigator.share) {
+                  await navigator.share({ text, url: link }).catch(() => {});
+                } else {
+                  await navigator.clipboard.writeText(`${text}\n${link}`);
+                  setCopied(true);
+                }
+              }}
+            >
+              {copy.invites.share}
+            </button>
+            <button
+              type="button"
+              className={btnSecondary}
+              onClick={async () => {
+                await navigator.clipboard.writeText(link);
+                setCopied(true);
+              }}
+            >
+              {copied ? copy.invites.copied : copy.invites.copyLink}
+            </button>
+            <button type="button" className={btnSecondary} disabled={pending} onClick={create}>
+              {copy.invites.newCode}
+            </button>
+            <button
+              type="button"
+              className={btnSecondary}
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const result = await revokeInvite(invite.code);
+                  if (result.ok) setInvite(null);
+                  else setError(result.message);
+                })
+              }
+            >
+              {copy.invites.revoke}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={btnSecondary} disabled={pending} onClick={create}>
+          {pending ? copy.invites.creating : copy.invites.create}
+        </button>
+      )}
       {error && (
         <p className={alertError} role="alert">
           {error}
