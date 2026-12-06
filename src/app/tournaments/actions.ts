@@ -44,6 +44,7 @@ function fail(key: ErrorKey): TournamentActionState {
 
 function failure(error: unknown): TournamentActionState {
   if (error instanceof NotOrganizerError) return { ok: false, message: copy.common.notAllowed };
+  console.error("tournament action failed", error);
   return { ok: false, message: copy.common.genericError };
 }
 
@@ -51,6 +52,8 @@ function failure(error: unknown): TournamentActionState {
 function rpcFailure(error: PostgrestError): TournamentActionState {
   const key = error.message as ErrorKey;
   if (key in copy.tournament.errors) return fail(key);
+  // Unknown database errors stay generic for the user but must reach the server logs.
+  console.error("tournament rpc failed", error.code, error.message);
   return { ok: false, message: copy.common.genericError };
 }
 
