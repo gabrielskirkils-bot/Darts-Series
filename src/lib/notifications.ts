@@ -65,7 +65,7 @@ export async function notifyResults(db: Db, t: T, results: readonly { playerId: 
           ? {
               title: copy.push.resultsTitle(t.name),
               body: copy.push.resultsBody(r.place, r.points),
-              url: `/t/${t.id}`,
+              url: "/me",
               tag: `results-${t.id}`,
             }
           : null;

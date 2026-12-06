@@ -1,17 +1,34 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { alertError, alertOk, btnPrimary, btnSecondary, input, label } from "@/components/ui";
+import {
+  alertError,
+  alertOk,
+  btnPrimary,
+  btnSecondary,
+  input,
+  label,
+} from "@/components/ui";
 import { copy } from "@/lib/copy";
 import { NICKNAME_MAX } from "@/lib/domain/players";
-import { cancelRequest, requestLink, updateMyProfile, type AccountResult } from "./actions";
+import {
+  cancelRequest,
+  requestLink,
+  updateMyProfile,
+  type AccountResult,
+} from "./actions";
 
 /** Pick your own player profile and ask an organizer to confirm it. */
-export function ClaimForm({ players }: { players: { id: string; name: string }[] }) {
+export function ClaimForm({
+  players,
+}: {
+  players: { id: string; name: string }[];
+}) {
   const [playerId, setPlayerId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  if (players.length === 0) return <p className="text-muted">{copy.account.noneAvailable}</p>;
+  if (players.length === 0)
+    return <p className="text-muted">{copy.account.noneAvailable}</p>;
   return (
     <form
       className="space-y-3"
@@ -53,7 +70,11 @@ export function ClaimForm({ players }: { players: { id: string; name: string }[]
           {error}
         </p>
       )}
-      <button type="submit" className={btnPrimary} disabled={pending || !playerId}>
+      <button
+        type="submit"
+        className={btnPrimary}
+        disabled={pending || !playerId}
+      >
         {pending ? copy.account.requesting : copy.account.request}
       </button>
     </form>
@@ -66,7 +87,10 @@ export function PendingRequest({ playerName }: { playerName: string }) {
   const [pending, startTransition] = useTransition();
   return (
     <div className="space-y-3">
-      <p className="rounded-lg border border-gold/50 bg-gold/10 p-3" role="status">
+      <p
+        className="rounded-lg border border-gold/50 bg-gold/10 p-3"
+        role="status"
+      >
         {copy.account.pending(playerName)}
       </p>
       {error && (
@@ -94,7 +118,13 @@ export function PendingRequest({ playerName }: { playerName: string }) {
 const initial: AccountResult = { ok: false, message: null };
 
 /** Nickname and beer opt-in for the linked player. */
-export function ProfileForm({ nickname, beerPublic }: { nickname: string | null; beerPublic: boolean }) {
+export function ProfileForm({
+  nickname,
+  beerPublic,
+}: {
+  nickname: string | null;
+  beerPublic: boolean;
+}) {
   const [state, action, pending] = useActionState(updateMyProfile, initial);
   const [nick, setNick] = useState(nickname ?? "");
   const [beer, setBeer] = useState(beerPublic);
@@ -102,7 +132,8 @@ export function ProfileForm({ nickname, beerPublic }: { nickname: string | null;
     <form action={action} className="space-y-4">
       <div>
         <label htmlFor="my-nickname" className={label}>
-          {copy.account.nickname} <span className="font-normal">({copy.players.optional})</span>
+          {copy.account.nickname}{" "}
+          <span className="font-normal">({copy.players.optional})</span>
         </label>
         <input
           id="my-nickname"
@@ -131,7 +162,10 @@ export function ProfileForm({ nickname, beerPublic }: { nickname: string | null;
         </span>
       </label>
       {state.message && (
-        <p className={state.ok ? alertOk : alertError} role={state.ok ? "status" : "alert"}>
+        <p
+          className={state.ok ? alertOk : alertError}
+          role={state.ok ? "status" : "alert"}
+        >
           {state.message}
         </p>
       )}
